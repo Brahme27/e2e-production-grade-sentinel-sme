@@ -85,6 +85,7 @@ ingest = { sequence = [
 ], help = "Download every public source (hours: the Gazette asks for a 10 s crawl delay)" }
 dataset = { cmd = "python -m sentinel.dataset all", env = { POLARS_MAX_THREADS = "4" }, help = "population -> sample -> financials -> gold" }
 train = { cmd = "python -m sentinel.models.train", env = { POLARS_MAX_THREADS = "4" }, help = "Train, compare and register models" }
+results = { cmd = "python -m sentinel.results", help = "Write docs/RESULTS.md from reports/" }
 up = { cmd = "docker compose up -d --build", help = "Build and start the stack" }
 down = { cmd = "docker compose down", help = "Stop the stack" }
 

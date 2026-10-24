@@ -73,6 +73,11 @@ def test_training_pipeline_end_to_end(tmp_path: Path, monkeypatch: pytest.Monkey
     bundle = joblib.load(settings.artifacts_dir / "model" / "bundle.joblib")
     assert bundle["champion"] == champion and bundle["cox"] is not None
     assert (settings.artifacts_dir / "mlflow.db").exists()
+    from sentinel import results  # noqa: PLC0415
+
+    page = results.run(settings, out=tmp_path / "RESULTS.md").read_text(encoding="utf-8")
+    assert "## 12-month insolvency: the model ladder" in page and "★" in page
+    assert "## When, not just if" in page and "## What each kind of evidence" in page
 
 
 def test_promotion_gate() -> None:
