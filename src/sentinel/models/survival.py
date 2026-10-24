@@ -109,7 +109,14 @@ def _at(grid: Array, curves: Array, horizon: int) -> Array:
 
 @dataclass
 class BoostedSurvival:
-    """Non-linear, cause-specific (insolvency) survival: gradient-boosted Cox loss."""
+    """Non-linear, cause-specific (insolvency) survival: gradient-boosted Cox loss.
+
+    Trained on the enriched sample WITHOUT population weights, like the classifiers: with
+    weights of ~400 per control, scikit-survival's boosted Cox ranked worse than chance on
+    our data (test AUC 0.47 vs 0.77 unweighted). It only ranks, so it is judged on weighted
+    time-dependent AUC; the calibrated curves come from ``CauseSpecificCox``. Its Cox loss
+    costs O(n²) per tree, so it trains on a subsample (``train.BOOSTED_SURVIVAL_ROWS``).
+    """
 
     n_estimators: int = 300
     learning_rate: float = 0.05
@@ -131,7 +138,7 @@ class BoostedSurvival:
             max_depth=self.max_depth,
             subsample=0.8,
             random_state=42,
-        ).fit(x.to_numpy(dtype=float), y, sample_weight=w)
+        ).fit(x.to_numpy(dtype=float), y)  # w deliberately unused: see the docstring
         return self
 
     def risk(self, x: pd.DataFrame) -> Array:

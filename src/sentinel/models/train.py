@@ -67,7 +67,7 @@ SURVIVAL_FEATURES = [
     "cash_to_assets",
     "log_total_assets",
 ]
-BOOSTED_SURVIVAL_ROWS = 40_000
+BOOSTED_SURVIVAL_ROWS = 10_000  # boosted Cox loss is O(n²): 40k rows took 1.8 h
 ECE_GATE = 0.01
 AUC_TOLERANCE = 0.005
 
