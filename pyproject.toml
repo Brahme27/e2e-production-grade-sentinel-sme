@@ -55,7 +55,7 @@ dev = [
 ]
 ops = [
     "evidently>=0.7.23",
-    "prefect>=3.8.8",
+    "prefect>=3.9.0",  # 3.8.x breaks on FastAPI >= 0.151 (Body(min_items))
 ]
 
 [tool.uv]

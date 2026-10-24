@@ -40,8 +40,11 @@ def test_psi_flags_shift_and_handles_missing() -> None:
 def test_drift_report_and_population_like_sampling(tmp_path: Path) -> None:
     gold = synthetic_gold(600)
     reference = drift.population_like(gold.filter(pl.col("split") == "train"), 500, 1)
-    shifted = gold.filter(pl.col("split") == "test").with_columns(pl.col("late_filings_3y") + 3)
+    shifted = gold.filter(pl.col("split") == "test").with_columns(
+        pl.col("late_filings_3y") + 3, pl.lit(None, dtype=pl.Float64).alias("days_since_petition")
+    )  # an empty column (source not harvested) must not break the HTML report
     summary = drift.drift_report(reference, shifted, tmp_path, html=True)
+    assert summary["html_skipped"] == ["days_since_petition"]
     assert "late_filings_3y" in summary["alerts"]
     assert json.loads((tmp_path / "drift.json").read_text())["features"] == summary["features"]
     assert (tmp_path / "drift.html").stat().st_size > 1000

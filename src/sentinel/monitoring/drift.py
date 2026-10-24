@@ -97,12 +97,18 @@ def drift_report(
         "psi": ranked,
     }
     out_dir.mkdir(parents=True, exist_ok=True)
-    (out_dir / "drift.json").write_text(json.dumps(summary, indent=1), encoding="utf-8")
     if html:
         from evidently import Report  # noqa: PLC0415 - heavy, monitoring-only import
         from evidently.presets import DataDriftPreset  # noqa: PLC0415
 
-        Report([DataDriftPreset()]).run(cur, ref).save_html(str(out_dir / "drift.html"))
+        # Evidently rejects a column that is entirely empty on either side (e.g. a source
+        # not harvested for one period); PSI above already covers those columns
+        usable = [n for n in names if ref[n].notna().any() and cur[n].notna().any()]
+        Report([DataDriftPreset()]).run(cur[usable], ref[usable]).save_html(
+            str(out_dir / "drift.html")
+        )
+        summary["html_skipped"] = sorted(set(names) - set(usable))
+    (out_dir / "drift.json").write_text(json.dumps(summary, indent=1), encoding="utf-8")
     log.info("drift", alerts=summary["alerts"], watch=summary["watch"][:8])
     return summary
 
