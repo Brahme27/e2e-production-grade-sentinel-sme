@@ -22,10 +22,13 @@ from typing import Any
 import numpy as np
 import pandas as pd
 from lifelines import CoxPHFitter
+from lifelines.exceptions import ConvergenceError
 from numpy.typing import NDArray
 
 Array = NDArray[np.float64]
 HORIZONS = (182, 365, 548, 730)  # 6, 12, 18 and 24 months, in days
+Z_CLIP = 8.0  # standardised values beyond this are clipped (keeps exp(x·β) finite)
+MIN_SPREAD = 1e-9
 
 
 @dataclass
@@ -38,12 +41,32 @@ class CauseSpecificCox:
     def fit(
         self, x: pd.DataFrame, time: Array, cause: NDArray[np.int64], w: Array
     ) -> CauseSpecificCox:
+        # rescaling all weights changes neither the coefficients nor the Breslow baseline
+        # hazard, but weights of ~400 per control make the Newton steps less stable
+        weights = w / w.mean()
         for k in (1, 2):
-            frame = x.assign(_t=np.maximum(time, 1), _e=(cause == k).astype(int), _w=w)
-            model = CoxPHFitter(penalizer=self.penalizer)
-            model.fit(frame, duration_col="_t", event_col="_e", weights_col="_w", robust=False)
-            self.models[k] = model
+            frame = x.assign(_t=np.maximum(time, 1), _e=(cause == k).astype(int), _w=weights)
+            self.models[k] = self._fit_one(frame)
         return self
+
+    def _fit_one(self, frame: pd.DataFrame) -> CoxPHFitter:
+        """Fit, retrying with smaller Newton steps and more shrinkage if it fails to converge."""
+        attempts = ((self.penalizer, 0.95), (self.penalizer * 10, 0.3))
+        for i, (penalizer, step) in enumerate(attempts):
+            model = CoxPHFitter(penalizer=penalizer)
+            try:
+                return model.fit(
+                    frame,
+                    duration_col="_t",
+                    event_col="_e",
+                    weights_col="_w",
+                    robust=False,
+                    fit_options={"step_size": step},
+                )
+            except ConvergenceError:
+                if i == len(attempts) - 1:
+                    raise
+        raise AssertionError("unreachable")  # pragma: no cover
 
     def _cumulative_hazards(self, x: pd.DataFrame) -> tuple[Array, Array, Array]:
         """Event times and each cause's cumulative hazard at those times, per company."""
@@ -146,13 +169,23 @@ def aalen_johansen(
 
 
 def survival_design(
-    features: pd.DataFrame, numeric: list[str], medians: dict[str, float] | None = None
-) -> tuple[pd.DataFrame, dict[str, float]]:
-    """Cox needs a dense, standardised-ish matrix: impute medians, log-scale counts."""
+    features: pd.DataFrame, numeric: list[str], stats: dict[str, Any] | None = None
+) -> tuple[pd.DataFrame, dict[str, Any]]:
+    """A dense, standardised matrix for Cox: training medians fill gaps, then each column is
+    centred and scaled by its training spread (clipped at ±Z_CLIP). Columns with no spread
+    in training (e.g. a source not yet harvested) are dropped: they carry no information and
+    make the Newton steps singular. ``stats`` from training are reused at scoring time."""
     frame = features[numeric].astype(float)
-    if medians is None:
+    if stats is None:
         medians = {
             c: float(np.nanmedian(frame[c])) if frame[c].notna().any() else 0.0 for c in numeric
         }
-    filled = frame.fillna(medians)
-    return filled, medians
+        filled = frame.fillna(medians)
+        means = {c: float(filled[c].mean()) for c in numeric}
+        scales = {c: float(filled[c].std(ddof=0)) for c in numeric}
+        kept = [c for c in numeric if scales[c] > MIN_SPREAD]
+        stats = {"median": medians, "mean": means, "scale": scales, "columns": kept}
+    kept = list(stats["columns"])
+    filled = frame.fillna(stats["median"])[kept]
+    z = (filled - pd.Series(stats["mean"])[kept]) / pd.Series(stats["scale"])[kept]
+    return z.clip(-Z_CLIP, Z_CLIP), stats

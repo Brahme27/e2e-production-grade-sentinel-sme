@@ -133,8 +133,8 @@ def _segments(test: Split, pd_test: np.ndarray) -> dict[str, dict[str, Any]]:
 
 def _survival(train: pl.DataFrame, test: pl.DataFrame, pre: Preprocessor) -> dict[str, Any]:
     names = [f for f in SURVIVAL_FEATURES if f in pre.features]
-    x_train, medians = survival_design(pre.transform(train), names)
-    x_test, _ = survival_design(pre.transform(test), names, medians)
+    x_train, design = survival_design(pre.transform(train), names)
+    x_test, _ = survival_design(pre.transform(test), names, design)
     time_train, time_test = (
         train["time_days"].to_numpy().astype(float),
         test["time_days"].to_numpy().astype(float),
@@ -175,7 +175,7 @@ def _survival(train: pl.DataFrame, test: pl.DataFrame, pre: Preprocessor) -> dic
         "hazard_ratios": {k: round(float(v), 3) for k, v in ratios["exp(coef)"].head(10).items()},
         "seconds": round(time.perf_counter() - started, 1),
         "_cox": cox,
-        "_medians": medians,
+        "_design": design,
         "_features": names,
     }
 
@@ -284,7 +284,7 @@ def run(settings: Settings, trials: int = 30, skip: tuple[str, ...] = ()) -> dic
         "conformal": bands,
         "cox": survival.get("_cox"),
         "cox_features": survival.get("_features"),
-        "cox_medians": survival.get("_medians"),
+        "cox_design": survival.get("_design"),
         "champion": champion,
         "categorical": CATEGORICAL,
     }

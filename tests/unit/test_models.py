@@ -145,6 +145,22 @@ def test_cause_specific_cif_is_calibrated_and_below_single_risk() -> None:
     assert not again.isna().any().any()
 
 
+def test_survival_design_drops_constant_columns_and_fits_extreme_scales() -> None:
+    x, time, cause, w = synthetic(3000)
+    raw = x.assign(days=x["x1"] * 5000 + 20000, never=0.0)  # huge scale; a silent source
+    design, stats = survival_design(raw, ["x1", "days", "never", "negative_net_worth"])
+    assert "never" not in design.columns and stats["columns"] == [
+        "x1",
+        "days",
+        "negative_net_worth",
+    ]
+    assert design.abs().max().max() <= 8.0
+    model = CauseSpecificCox().fit(design, time, cause, w * 400)  # sample weights like ours
+    assert np.isfinite(model.cif(design, (365,))).all()
+    scored, _ = survival_design(raw.head(3), ["x1", "days", "never", "negative_net_worth"], stats)
+    assert list(scored.columns) == stats["columns"]
+
+
 def test_boosted_survival_ranks_risk() -> None:
     x, time, cause, w = synthetic(2000)
     design, _ = survival_design(x, ["x1", "x2", "negative_net_worth"])

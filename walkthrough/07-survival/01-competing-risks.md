@@ -38,11 +38,19 @@ The **cumulative incidence function** (CIF) adds up, day by day, "the chance you
 around" times "the chance you fail today". The naive single-risk number is kept alongside
 it, so the size of the bias is measured, not just asserted.
 
-- Population weights go into both Cox fits.
-- A small ridge penalty (0.01) keeps the fits stable with correlated features.
-- Missing values are filled with training medians (Cox needs a dense matrix).
-- `hazard_ratios()` lists each feature's multiplier on the insolvency hazard (e.g. 2.0 means
-  "twice the hazard, other things equal").
+- Population weights go into both Cox fits, rescaled to average 1. That changes neither the
+  coefficients nor the baseline hazard, but steadies the fitting.
+- Missing values are filled with training medians (Cox needs a dense matrix). Each feature
+  is then standardised and clipped at ±8 standard deviations. Day counts run into the
+  thousands, and unscaled they overflow `exp(x·β)`: the first real-data run failed exactly
+  that way.
+- A feature with no spread in training is dropped. One example is petitions before the
+  Gazette harvest has run.
+- A small ridge penalty (0.01) keeps the fits stable with correlated features. If a fit
+  still fails, it retries with 10× the penalty and smaller Newton steps.
+- `hazard_ratios()` lists each feature's multiplier on the insolvency hazard **per standard
+  deviation** (e.g. 2.0 means "one standard deviation higher doubles the hazard, other
+  things equal").
 
 ## Tech and why
 | Tool | Why |

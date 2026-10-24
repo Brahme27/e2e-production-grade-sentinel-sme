@@ -163,7 +163,7 @@ class Scorer:
         band = str(bundle["conformal"].band(np.asarray([pd12]), sector)[0])
         curve: dict[str, float] = {}
         if bundle.get("cox") is not None:
-            design, _ = survival_design(x, bundle["cox_features"], bundle["cox_medians"])
+            design, _ = survival_design(x, bundle["cox_features"], bundle["cox_design"])
             cif = bundle["cox"].cif(design)[0]
             curve = {
                 HORIZON_LABELS[h]: round(float(v), 5) for h, v in zip(HORIZONS, cif, strict=True)
