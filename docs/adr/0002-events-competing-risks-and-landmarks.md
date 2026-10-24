@@ -1,0 +1,61 @@
+# ADR 0002: What counts as insolvency, the competing event, and when we observe
+
+**Status:** accepted · **Date:** 2026-10-24
+
+## Event of interest (cause 1): formal insolvency
+The **earliest** of these for the company, after the observation date:
+- a Gazette notice of appointment of administrators, or an administration order;
+- a Gazette notice of appointment of liquidators in a **creditors'** voluntary liquidation;
+- a Gazette winding-up order (compulsory liquidation);
+- a Gazette appointment of a receiver or administrative receiver;
+- or, where no Gazette notice matched, a register snapshot showing an insolvency status
+  (Liquidation, In Administration, Voluntary Arrangement, Receivership…). The date is then
+  the midpoint between the last snapshot without that status and the first one with it.
+
+Gazette notices are matched to companies by company number. Where the notice has none
+(about 4% of event notices, 36% of petitions), they are matched by normalised company name
+against the register snapshot, but only when that name is unique.
+
+**Not events:** *members'* voluntary liquidation (a solvent wind-down; excluded at source),
+and winding-up *petitions*. A petition is a creditor's demand, often dismissed or paid, so
+it becomes a **feature** (known before the observation date), never a label.
+
+## Competing event (cause 2): dissolution without insolvency
+The company leaves the register (absent from a later snapshot, or status Dissolved) with no
+insolvency event before that. This is usually a voluntary strike-off: owners closing a
+company, not a credit loss. Its date is the midpoint of the snapshot interval in which it
+disappeared. Modelling this separately stops "retired" being learned as "failed", and stops
+the insolvency risk of firms likely to close quietly from being overstated.
+
+## Censoring
+Still on the register and not insolvent at the end of follow-up, **2026-10-01** (the latest
+snapshot). Insolvency notices after that date are ignored, so both causes share one cut-off.
+
+## Observation points (landmarks)
+Each **register snapshot date** from 2020-05-01 to 2025-03-01 is a landmark `t0`. At each
+landmark, the population is private limited companies with status Active (including
+"Active - Proposal to Strike off") and no earlier insolvency event. Every feature must be
+known **on or before** `t0` (ADR 0003).
+
+| Use | Landmarks |
+|---|---|
+| Train | 2020-05-01, 2021-02-01, 2021-10-01, 2022-03-01, 2022-10-12 |
+| Validate (tuning, calibration, conformal) | 2023-08-01 |
+| Test (out of time) | 2024-05-01, 2025-03-01 |
+
+The same company can appear at several landmarks; all splits are by time, and no test
+landmark shares a period with training.
+
+## Regime note: COVID insolvency restrictions
+The Corporate Insolvency and Governance Act 2020 restricted winding-up petitions until
+late 2021. The 2020–21 landmarks therefore see unusually few compulsory liquidations.
+Results are reported per landmark, and macro covariates (Bank Rate) give the model a way to
+tell regimes apart.
+
+## Sampling
+Every company is cheap to describe from register, filing and Gazette data, but financial
+features need one document fetch each (~1.4 s). Per landmark, **all** companies with an
+insolvency within the outcome window are kept (cases), plus a random sample of the rest
+(controls). Each row carries an inverse-probability **weight**, so base rates, calibration
+and metrics are computed for the population, not the sample. The rates are in
+`configs/sample.yaml` and are reported with every result.
