@@ -144,7 +144,12 @@ def test_real_sources_config() -> None:
     latest = sources.register_snapshots[-1]
     assert sources.snapshot_url(latest).startswith("https://download.companieshouse.gov.uk/")
     assert "web.archive.org" in sources.snapshot_url(sources.register_snapshots[0])
-    assert sources.accounts_url(date(2024, 1, 1)).endswith("Accounts_Monthly_Data-January2024.zip")
+    assert sources.accounts_url(date(2024, 1, 1)).endswith(
+        "/archive/Accounts_Monthly_Data-January2024.zip"
+    )
+    assert sources.accounts_url(date(2025, 2, 1)).endswith(
+        ".uk/Accounts_Monthly_Data-February2025.zip"
+    )
     months = sources.accounts_months.months()
     assert months[0] == date(2018, 5, 1) and months[-1] == date(2025, 2, 1)
     assert "G305010400" not in sources.gazette.categories  # solvent liquidations excluded

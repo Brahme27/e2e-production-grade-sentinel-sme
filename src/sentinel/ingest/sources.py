@@ -48,6 +48,8 @@ class Sources(BaseModel):
     register_url: str
     wayback_url: str
     accounts_monthly_url: str
+    accounts_recent_url: str
+    accounts_archived_until: date
     accounts_months: MonthRange
     gazette: Gazette
     boe_bank_rate_url: str
@@ -59,7 +61,12 @@ class Sources(BaseModel):
         return self.wayback_url.format(timestamp=snapshot.wayback, url=official)
 
     def accounts_url(self, month: date) -> str:
-        return self.accounts_monthly_url.format(month=month.strftime("%B%Y"))
+        template = (
+            self.accounts_monthly_url
+            if month <= self.accounts_archived_until
+            else self.accounts_recent_url
+        )
+        return template.format(month=month.strftime("%B%Y"))
 
     @property
     def landmarks(self) -> list[date]:

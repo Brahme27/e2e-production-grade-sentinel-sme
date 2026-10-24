@@ -130,7 +130,9 @@ class PoliteClient:
         self._check(url)
         response = self._request(url, {})
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(response.content)
+        tmp = path.with_suffix(".tmp")  # atomic: a crash (e.g. disk full) never leaves half a file
+        tmp.write_bytes(response.content)
+        tmp.replace(path)
         return Response(url, response.status_code, response.content, from_cache=False)
 
     def _request(self, url: str, headers: dict[str, str]) -> httpx.Response:

@@ -25,6 +25,9 @@ wayback_url: "https://web.archive.org/web/{timestamp}id_/{url}"
 # (iXBRL). Only the ZIP's file index is downloaded for every month (via HTTP range requests);
 # documents are fetched individually for sampled companies only.
 accounts_monthly_url: "https://download.companieshouse.gov.uk/archive/Accounts_Monthly_Data-{month}.zip"
+# from January 2025 the monthly files sit at the site root rather than under /archive/
+accounts_recent_url: "https://download.companieshouse.gov.uk/Accounts_Monthly_Data-{month}.zip"
+accounts_archived_until: 2024-12-01
 accounts_months: {start: 2018-05, end: 2025-02}  # filed before the last landmark
 
 # The Gazette (official public record): corporate insolvency notices, one category per
