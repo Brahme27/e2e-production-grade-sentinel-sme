@@ -44,7 +44,10 @@ gazette:
     G405010502: {kind: receivership, label: Appointment of receivers}
     G405010307: {kind: petition, label: Petitions to wind-up (leading signal, not an event)}
     G405010303: {kind: petition_dismissed, label: Dismissal of winding-up petition}
-  # Members' voluntary liquidation (G305010400) is a SOLVENT wind-down: deliberately excluded.
+    # Members' voluntary liquidation is a SOLVENT wind-down: never an insolvency event. Its
+    # appointments are harvested only to tell solvent from insolvent "Liquidation" statuses
+    # on the register (a solvent exit counts as the competing event, like a strike-off).
+    G405010402: {kind: mvl, label: "Members' voluntary liquidation: appointment of liquidators"}
 
 # Macro covariates (no key): Bank of England official Bank Rate history (an HTML table).
 # The IADB CSV endpoint is disallowed by the Bank's robots.txt, so it is not used.
