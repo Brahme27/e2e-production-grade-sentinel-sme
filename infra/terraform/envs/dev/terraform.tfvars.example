@@ -1,0 +1,6 @@
+# Copy to terraform.tfvars (git-ignored) and fill in.
+region            = "eu-west-2"
+domain_name       = "sentinel.example.com"
+certificate_arn   = "arn:aws:acm:eu-west-2:123456789012:certificate/00000000-0000-0000-0000-000000000000"
+github_repository = "Brahme27/sentinel-sme"
+budget_email      = "you@example.com"
