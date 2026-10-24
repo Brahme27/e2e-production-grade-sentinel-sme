@@ -18,7 +18,6 @@ from typing import Any, Protocol
 
 import lightgbm as lgb
 import numpy as np
-import optuna
 import pandas as pd
 from interpret.glassbox import ExplainableBoostingClassifier
 from sklearn.linear_model import LogisticRegression
@@ -139,6 +138,7 @@ class LightGBM:
         w_valid: np.ndarray,
     ) -> LightGBM:
         if self.params is None:
+            import optuna  # noqa: PLC0415 - tuning only; the API image does not ship Optuna
 
             def objective(trial: optuna.Trial) -> float:
                 params = {

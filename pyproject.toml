@@ -1,7 +1,7 @@
 [project]
 name = "sentinel"
 version = "0.1.0"
-description = "CHANGE ME: one-line value proposition"
+description = "UK SME insolvency early warning from free Companies House and Gazette data"
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
 dependencies = [
@@ -25,18 +25,20 @@ dependencies = [
 [dependency-groups]
 # llm: add when the project calls LLMs (LiteLLM router -> free open-weight models)
 llm = ["litellm>=1.50"]
-# ml: training / analysis only - never shipped in the API image
-ml = [
+# serve: what the API needs to load the model bundle and score (shipped in the API image)
+serve = [
     "pandas>=2.2",
     "numpy>=1.26",
     "scikit-learn>=1.5",
-    "mlflow>=2.16",
     "lightgbm>=4.7.0",
     "interpret-core>=0.7.8",
-    "scikit-survival>=0.28.0",
     "lifelines>=0.30.3",
-    "mapie>=1.6.0",
-    "shap>=0.54.1",
+]
+# ml: training and analysis on top of serve - never shipped in the API image
+ml = [
+    { include-group = "serve" },
+    "mlflow>=2.16",
+    "scikit-survival>=0.28.0",
     "optuna>=5.0.0",
 ]
 dev = [

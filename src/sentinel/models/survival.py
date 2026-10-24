@@ -23,7 +23,6 @@ import numpy as np
 import pandas as pd
 from lifelines import CoxPHFitter
 from numpy.typing import NDArray
-from sksurv.ensemble import GradientBoostingSurvivalAnalysis
 
 Array = NDArray[np.float64]
 HORIZONS = (182, 365, 548, 730)  # 6, 12, 18 and 24 months, in days
@@ -101,6 +100,8 @@ class BoostedSurvival:
             list(zip(cause == 1, np.maximum(time, 1).astype(float), strict=True)),
             dtype=[("event", bool), ("time", float)],
         )
+        from sksurv.ensemble import GradientBoostingSurvivalAnalysis  # noqa: PLC0415 - training only
+
         self.model = GradientBoostingSurvivalAnalysis(
             n_estimators=self.n_estimators,
             learning_rate=self.learning_rate,
