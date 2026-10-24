@@ -13,7 +13,7 @@ company number. That makes it the most reliable free source of **insolvency even
 | Appointment of administrators; administration orders | event (administration) |
 | Creditors' voluntary liquidation: appointment of liquidators | event (insolvent liquidation) |
 | Winding-up orders | event (compulsory liquidation) |
-| Appointment of receivers / administrative receivers | event (receivership) |
+| Appointment of receivers / administrative receivers | **not harvested**: 13 notices in 8 years were not worth ~180 slow requests; the register's receivership status catches these |
 | Petitions to wind up; dismissed petitions | **feature only**: a creditor's demand, often paid or dismissed |
 | Members' voluntary liquidation: appointment of liquidators | **solvent exit** (the competing event), never insolvency |
 
