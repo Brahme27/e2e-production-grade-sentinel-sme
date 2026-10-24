@@ -171,12 +171,34 @@ def outcomes(
         .then(pl.lit("register"))
         .otherwise(pl.lit("censored"))
     )
+
+    def days_until(column: str) -> pl.Expr:
+        return (pl.col(column) - pl.lit(t0)).dt.total_days()
+
     return (
         frame.with_columns(
             event_date.alias("event_date"), source.alias("label_source"), pl.lit(t0).alias("t0")
         )
-        .with_columns((pl.col("event_date") - pl.col("t0")).dt.total_days().alias("time_days"))
+        .with_columns(
+            (pl.col("event_date") - pl.col("t0")).dt.total_days().alias("time_days"),
+            # screening signals for the stratified sample (see dataset.sample): any sign of
+            # a liquidation or administration, solvent or not, whatever the final label
+            pl.when(pl.col("reg_cause") == INSOLVENCY)
+            .then(days_until("reg_date"))
+            .alias("register_insolvency_days"),
+            pl.min_horizontal(days_until("gz_date"), days_until("mvl_date")).alias(
+                "gazette_signal_days"
+            ),
+        )
         .select(
-            "company_number", "t0", "cause", "time_days", "event_date", "gz_kind", "label_source"
+            "company_number",
+            "t0",
+            "cause",
+            "time_days",
+            "event_date",
+            "gz_kind",
+            "label_source",
+            "register_insolvency_days",
+            "gazette_signal_days",
         )
     )

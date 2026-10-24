@@ -1,0 +1,7 @@
+# Case–control sampling per landmark (ADR 0002). Every row carries weight = 1 / rate, so
+# base rates, calibration and metrics are estimated for the whole population.
+seed: 42
+# a "case" is an insolvency within this many days of the landmark (the survival horizon)
+case_horizon_days: 730
+case_rate: 1.0       # keep every case
+control_rate: 0.006  # ~0.6% of all other companies (~25k per landmark)
