@@ -1,0 +1,56 @@
+"""Central configuration: typed settings from environment variables / .env (prefix SENTINEL_)."""
+
+from __future__ import annotations
+
+from functools import lru_cache
+from pathlib import Path
+from typing import Literal
+
+from pydantic import Field, SecretStr
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_prefix="SENTINEL_", env_file=".env", env_file_encoding="utf-8", extra="ignore"
+    )
+
+    env: Literal["local", "dev", "prod", "test"] = "local"
+    log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
+    log_json: bool = False
+    random_seed: int = 42
+
+    data_dir: Path = Field(default=PROJECT_ROOT / "data")
+    artifacts_dir: Path = Field(default=PROJECT_ROOT / "artifacts")
+    configs_dir: Path = Field(default=PROJECT_ROOT / "configs")
+    llm_config_path: Path = Field(default=PROJECT_ROOT / "configs" / "litellm.yaml")
+    # parallel downloads from the Wayback Machine (each connection is throttled to ~150 KB/s)
+    download_workers: int = 3
+    # concurrent range requests when fetching individual accounts documents
+    document_workers: int = 8
+
+    @property
+    def raw_dir(self) -> Path:  # downloaded bytes, exactly as served
+        return self.data_dir / "raw"
+
+    @property
+    def bronze_dir(self) -> Path:  # parsed into tables, nothing derived
+        return self.data_dir / "bronze"
+
+    @property
+    def silver_dir(self) -> Path:  # cleaned, joined, point-in-time correct
+        return self.data_dir / "silver"
+
+    @property
+    def gold_dir(self) -> Path:  # model-ready observations
+        return self.data_dir / "gold"
+
+    groq_api_key: SecretStr | None = None
+    api_key: SecretStr | None = None  # when set, /v1 endpoints need header X-API-Key
+
+
+@lru_cache(maxsize=1)
+def get_settings() -> Settings:
+    return Settings()
