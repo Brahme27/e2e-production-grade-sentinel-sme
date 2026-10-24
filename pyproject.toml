@@ -90,7 +90,7 @@ plugins = ["pydantic.mypy"]
 mypy_path = "src"
 
 [[tool.mypy.overrides]]
-module = ["litellm.*", "sklearn.*", "mlflow.*", "interpret.*", "lightgbm.*", "sksurv.*", "lifelines.*", "mapie.*", "shap.*"]
+module = ["litellm.*", "sklearn.*", "mlflow.*", "interpret.*", "lightgbm.*", "sksurv.*", "lifelines.*", "mapie.*", "shap.*", "joblib.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]
