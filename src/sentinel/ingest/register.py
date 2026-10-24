@@ -92,7 +92,7 @@ def tidy(frame: pl.LazyFrame, *, keep_names: bool) -> pl.LazyFrame:
         *[pl.col(c).str.strptime(pl.Date, "%d/%m/%Y", strict=False) for c in DATE_COLUMNS],
         *[pl.col(c).str.strip_chars().cast(pl.Int32, strict=False) for c in INT_COLUMNS],
     )
-    if not keep_names:  # names are only needed for display, from the latest snapshot
+    if not keep_names:
         out = out.drop("company_name")
     return out
 
@@ -117,7 +117,7 @@ def convert(zip_path: Path, out_path: Path, *, keep_names: bool) -> int:
 
 
 def fetch_snapshot(
-    client: PoliteClient, sources: Sources, settings: Settings, snapshot: Snapshot, *, latest: bool
+    client: PoliteClient, sources: Sources, settings: Settings, snapshot: Snapshot
 ) -> Path:
     out = snapshot_path(settings, snapshot)
     if out.exists():
@@ -125,7 +125,7 @@ def fetch_snapshot(
     out.parent.mkdir(parents=True, exist_ok=True)
     zip_path = settings.raw_dir / "register" / f"BasicCompanyData-{snapshot.date}.zip"
     client.download(sources.snapshot_url(snapshot), zip_path)
-    convert(zip_path, out, keep_names=latest)
+    convert(zip_path, out, keep_names=True)  # names match Gazette notices without a number
     zip_path.unlink()  # the Parquet is the durable copy; the ZIP can be re-downloaded
     return out
 
@@ -133,14 +133,10 @@ def fetch_snapshot(
 def run(settings: Settings, only: list[str] | None = None) -> list[Path]:
     sources = load_sources(settings.configs_dir / "sources.yaml")
     snapshots = [s for s in sources.register_snapshots if not only or str(s.date) in only]
-    latest = max(s.date for s in sources.register_snapshots)
     client = PoliteClient(settings.raw_dir / ".http-cache", sources.user_agent)
     try:
         with ThreadPoolExecutor(max_workers=settings.download_workers) as pool:
-            jobs = [
-                pool.submit(fetch_snapshot, client, sources, settings, s, latest=s.date == latest)
-                for s in snapshots
-            ]
+            jobs = [pool.submit(fetch_snapshot, client, sources, settings, s) for s in snapshots]
             return [job.result() for job in jobs]
     finally:
         client.close()
