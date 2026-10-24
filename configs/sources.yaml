@@ -1,0 +1,51 @@
+# Every external source Sentinel-SME uses. All are free and public; no API key is required.
+user_agent: "Sentinel-SME/0.1 (portfolio research project; polite crawler)"
+
+# Companies House "Basic Company Data": a monthly snapshot of every company on the register.
+# Companies House only publishes the latest one; older snapshots come from the Internet
+# Archive (Wayback Machine), byte-for-byte copies of the official files.
+# `landmark: true` snapshots are observation points (t0) for modelling; the others only help
+# date when companies left the register (dissolution, the competing event).
+register_snapshots:
+  - {date: 2020-05-01, wayback: "20251123011721", landmark: true}
+  - {date: 2021-02-01, wayback: "20250413153146", landmark: true}
+  - {date: 2021-10-01, wayback: "20211028065909", landmark: true}
+  - {date: 2022-03-01, wayback: "20220331164411", landmark: true}
+  - {date: 2022-10-12, wayback: "20260116105357", landmark: true}
+  - {date: 2023-08-01, wayback: "20251123012152", landmark: true}
+  - {date: 2024-05-01, wayback: "20251123011949", landmark: true}
+  - {date: 2025-03-01, wayback: "20250324144429", landmark: true}
+  - {date: 2026-01-01, wayback: "20260110024746", landmark: false}
+  - {date: 2026-07-01, wayback: "20260708040113", landmark: false}
+  - {date: 2026-10-01, wayback: null, landmark: false}  # current file, straight from Companies House
+register_url: "https://download.companieshouse.gov.uk/BasicCompanyDataAsOneFile-{date}.zip"
+wayback_url: "https://web.archive.org/web/{timestamp}id_/{url}"
+
+# Companies House "Accounts Data Product": monthly ZIPs of electronically filed accounts
+# (iXBRL). Only the ZIP's file index is downloaded for every month (via HTTP range requests);
+# documents are fetched individually for sampled companies only.
+accounts_monthly_url: "https://download.companieshouse.gov.uk/archive/Accounts_Monthly_Data-{month}.zip"
+accounts_months: {start: 2018-05, end: 2025-02}  # filed before the last landmark
+
+# The Gazette (official public record): corporate insolvency notices, one category per
+# notice type. Only the notices that DEFINE an insolvency event (or are leading signals) are
+# harvested; robots.txt asks for a 10-second crawl delay, which we honour.
+gazette:
+  url: "https://www.thegazette.co.uk/insolvency/notice/data.json"
+  start: 2019-05-01  # petitions are features up to 12 months before the first landmark
+  end: 2026-10-24
+  page_size: 100
+  categories:
+    G405010102: {kind: administration, label: Appointment of administrators}
+    G405010101: {kind: administration, label: Administration orders}
+    G405010202: {kind: cvl, label: "Creditors' voluntary liquidation: appointment of liquidators"}
+    G405010311: {kind: compulsory, label: Winding-up orders}
+    G405010501: {kind: receivership, label: Appointment of administrative receivers}
+    G405010502: {kind: receivership, label: Appointment of receivers}
+    G405010307: {kind: petition, label: Petitions to wind-up (leading signal, not an event)}
+    G405010303: {kind: petition_dismissed, label: Dismissal of winding-up petition}
+  # Members' voluntary liquidation (G305010400) is a SOLVENT wind-down: deliberately excluded.
+
+# Macro covariates (no key): Bank of England official Bank Rate history (an HTML table).
+# The IADB CSV endpoint is disallowed by the Bank's robots.txt, so it is not used.
+boe_bank_rate_url: "https://www.bankofengland.co.uk/boeapps/database/Bank-Rate.asp"
