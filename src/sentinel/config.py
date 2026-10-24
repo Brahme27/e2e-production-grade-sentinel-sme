@@ -26,6 +26,8 @@ class Settings(BaseSettings):
     artifacts_dir: Path = Field(default=PROJECT_ROOT / "artifacts")
     configs_dir: Path = Field(default=PROJECT_ROOT / "configs")
     llm_config_path: Path = Field(default=PROJECT_ROOT / "configs" / "litellm.yaml")
+    # every LLM reply is cached here (committed), so tests and CI replay without a key
+    llm_cache_dir: Path = Field(default=PROJECT_ROOT / "cache" / "llm")
     # parallel downloads from the Wayback Machine (each connection is throttled to ~150 KB/s)
     download_workers: int = 3
     # concurrent range requests when fetching individual accounts documents
