@@ -34,6 +34,7 @@ dev = [
     "types-pyyaml>=6.0",
     "pre-commit>=3.8",
     "poethepoet>=0.28",
+    "lxml-stubs>=0.5.1",
 ]
 
 [tool.uv]
@@ -67,7 +68,7 @@ select = ["E", "F", "W", "I", "B", "UP", "S", "N", "SIM", "RUF", "PL"]
 ignore = ["PLR0913", "RUF001", "RUF002", "RUF003"]  # prose may use typographic dashes and quotes
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S101", "PLR2004"]
+"tests/**" = ["S101", "PLR2004", "E501"]  # tests embed real XML documents verbatim
 
 [tool.mypy]
 python_version = "3.12"
