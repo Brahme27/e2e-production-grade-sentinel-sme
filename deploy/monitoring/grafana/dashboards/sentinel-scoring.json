@@ -1,0 +1,45 @@
+{
+  "title": "Sentinel-SME - Scoring",
+  "uid": "sentinel-scoring",
+  "schemaVersion": 39,
+  "time": {"from": "now-6h", "to": "now"},
+  "refresh": "30s",
+  "panels": [
+    {
+      "id": 1, "type": "timeseries", "title": "Scores per minute by band",
+      "gridPos": {"x": 0, "y": 0, "w": 12, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [{"expr": "sum by (band) (rate(sentinel_scores_total[5m])) * 60", "legendFormat": "{{band}}"}]
+    },
+    {
+      "id": 2, "type": "stat", "title": "Critical share (6h)",
+      "gridPos": {"x": 12, "y": 0, "w": 6, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "fieldConfig": {"defaults": {"unit": "percentunit"}},
+      "targets": [{"expr": "sum(rate(sentinel_scores_total{band=\"critical\"}[6h])) / sum(rate(sentinel_scores_total[6h]))"}]
+    },
+    {
+      "id": 3, "type": "stat", "title": "Memos verified (1d)",
+      "gridPos": {"x": 18, "y": 0, "w": 6, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "fieldConfig": {"defaults": {"unit": "percentunit"}},
+      "targets": [{"expr": "sum(increase(sentinel_memos_total{status=\"verified\"}[1d])) / sum(increase(sentinel_memos_total[1d]))"}]
+    },
+    {
+      "id": 4, "type": "timeseries", "title": "Scoring latency p50 / p95",
+      "gridPos": {"x": 0, "y": 8, "w": 12, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "fieldConfig": {"defaults": {"unit": "s"}},
+      "targets": [
+        {"expr": "histogram_quantile(0.5, sum(rate(sentinel_score_seconds_bucket[5m])) by (le))", "legendFormat": "p50"},
+        {"expr": "histogram_quantile(0.95, sum(rate(sentinel_score_seconds_bucket[5m])) by (le))", "legendFormat": "p95"}
+      ]
+    },
+    {
+      "id": 5, "type": "timeseries", "title": "API CPU usage",
+      "gridPos": {"x": 12, "y": 8, "w": 12, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [{"expr": "sum(rate(process_cpu_seconds_total{job=\"sentinel-api\"}[5m]))", "legendFormat": "API CPU (cores)"}]
+    }
+  ]
+}

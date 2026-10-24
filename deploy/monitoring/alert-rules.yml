@@ -1,0 +1,40 @@
+# Service and model-behaviour alerts. Model-quality alerts that need outcomes (Gini erosion,
+# feature drift) come from the monthly `monitor` flow instead: see docs/monitoring-plan.md.
+groups:
+  - name: sentinel-scoring
+    rules:
+      - alert: ScoringLatencyHigh
+        # p95 includes the occasional live fetch of a company's latest accounts (~1 s);
+        # cached companies score in well under 150 ms
+        expr: histogram_quantile(0.95, sum(rate(sentinel_score_seconds_bucket[10m])) by (le)) > 2
+        for: 15m
+        labels: {severity: page}
+        annotations:
+          summary: "p95 scoring latency above 2 s: Companies House slow, or the serving store missing"
+
+      - alert: CriticalShareJump
+        # scores banded "critical" are ~2.5% of survivors by design; a jump suggests a data
+        # problem (e.g. a broken serving-store refresh), not a sudden wave of insolvencies
+        expr: |
+          sum(rate(sentinel_scores_total{band="critical"}[6h]))
+            / clamp_min(sum(rate(sentinel_scores_total[6h])), 1e-9) > 0.15
+        for: 1h
+        labels: {severity: warning}
+        annotations:
+          summary: "More than 15% of scores banded critical over 6 hours"
+
+      - alert: MemoFaithfulnessLow
+        expr: |
+          sum(increase(sentinel_memos_total{status="flagged"}[1d]))
+            / clamp_min(sum(increase(sentinel_memos_total[1d])), 1) > 0.05
+        for: 1h
+        labels: {severity: warning}
+        annotations:
+          summary: "More than 5% of credit memos had unverifiable numbers today: review the prompt or model"
+
+      - alert: SentinelApiDown
+        expr: up{job="sentinel-api"} == 0
+        for: 2m
+        labels: {severity: page}
+        annotations:
+          summary: "Sentinel API is not being scraped"
