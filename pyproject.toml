@@ -24,7 +24,19 @@ dependencies = [
 # llm: add when the project calls LLMs (LiteLLM router -> free open-weight models)
 llm = ["litellm>=1.50"]
 # ml: training / analysis only - never shipped in the API image
-ml = ["pandas>=2.2", "numpy>=1.26", "scikit-learn>=1.5", "mlflow>=2.16"]
+ml = [
+    "pandas>=2.2",
+    "numpy>=1.26",
+    "scikit-learn>=1.5",
+    "mlflow>=2.16",
+    "lightgbm>=4.7.0",
+    "interpret-core>=0.7.8",
+    "scikit-survival>=0.28.0",
+    "lifelines>=0.30.3",
+    "mapie>=1.6.0",
+    "shap>=0.54.1",
+    "optuna>=5.0.0",
+]
 dev = [
     "pytest>=8.3",
     "pytest-cov>=5.0",
@@ -35,6 +47,7 @@ dev = [
     "pre-commit>=3.8",
     "poethepoet>=0.28",
     "lxml-stubs>=0.5.1",
+    "pandas-stubs>=3.0.5.260914",
 ]
 
 [tool.uv]
@@ -77,7 +90,7 @@ plugins = ["pydantic.mypy"]
 mypy_path = "src"
 
 [[tool.mypy.overrides]]
-module = ["litellm.*", "sklearn.*", "mlflow.*"]
+module = ["litellm.*", "sklearn.*", "mlflow.*", "interpret.*", "lightgbm.*", "sksurv.*", "lifelines.*", "mapie.*", "shap.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]
