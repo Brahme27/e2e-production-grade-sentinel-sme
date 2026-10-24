@@ -9,6 +9,7 @@ from fastapi.testclient import TestClient
 
 from sentinel.api.app import create_app
 from sentinel.config import Settings, get_settings
+from sentinel.llm.client import LLMClient
 from sentinel.log import configure_logging, get_logger
 
 
@@ -30,11 +31,19 @@ def test_logging(capsys: pytest.CaptureFixture[str], json_logs: bool) -> None:
     assert "hello" in capsys.readouterr().out
 
 
-def test_api_ops_and_key() -> None:
-    with TestClient(create_app(Settings(api_key="k"))) as c:
+def test_api_ops_and_key(tmp_path: Path) -> None:
+    settings = Settings(
+        api_key="k",
+        data_dir=tmp_path / "data",
+        artifacts_dir=tmp_path / "art",
+        database_url=f"sqlite:///{(tmp_path / 'db.sqlite').as_posix()}",
+    )
+    with TestClient(create_app(settings, llm=LLMClient(None, tmp_path / "llm"))) as c:
         assert c.get("/health").json() == {"status": "ok"}
-        assert c.get("/ready").status_code == 200
-        assert c.post("/v1/echo", json={"text": "hi"}).status_code == 401
-        ok = c.post("/v1/echo", json={"text": "hi"}, headers={"X-API-Key": "k"})
-        assert ok.json() == {"echo": "hi"}
-        assert "sentinel_requests_total" in c.get("/metrics").text
+        assert c.get("/ready").status_code == 503  # no model trained in this folder
+        assert c.get("/v1/model/card").status_code == 401
+        assert c.get("/v1/model/card", headers={"X-API-Key": "wrong"}).status_code == 401
+        assert (
+            c.get("/v1/model/card", headers={"X-API-Key": "k"}).json()["name"] == "sentinel-pd-12m"
+        )
+        assert "python_info" in c.get("/metrics").text

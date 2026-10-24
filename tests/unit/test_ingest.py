@@ -151,7 +151,7 @@ def test_real_sources_config() -> None:
         ".uk/Accounts_Monthly_Data-February2025.zip"
     )
     months = sources.accounts_months.months()
-    assert months[0] == date(2018, 5, 1) and months[-1] == date(2025, 2, 1)
+    assert months[0] == date(2018, 5, 1) and months[-1] == date(2026, 9, 1)
     assert "G305010400" not in sources.gazette.categories  # solvent liquidations excluded
 
 
