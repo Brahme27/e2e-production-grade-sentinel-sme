@@ -1,7 +1,11 @@
-# Case–control sampling per landmark (ADR 0002). Every row carries weight = 1 / rate, so
-# base rates, calibration and metrics are estimated for the whole population.
+# Stratified sampling per landmark (ADR 0002). Every row carries weight = 1 / rate, so base
+# rates, calibration and metrics are estimated for the whole population.
+#
+# Sizing: ~1.2% of companies show a liquidation/administration signal within 2 years
+# (~55k per landmark). Keeping them all would mean ~400k accounts documents to fetch (~20 h);
+# these rates give ~24k rows per landmark and ~100k distinct documents (~5 h), while every
+# test landmark still holds thousands of real insolvencies.
 seed: 42
-# a "case" is an insolvency within this many days of the landmark (the survival horizon)
-case_horizon_days: 730
-case_rate: 1.0       # keep every case
-control_rate: 0.006  # ~0.6% of all other companies (~25k per landmark)
+case_horizon_days: 730  # a "screened" company shows a signal within this many days
+case_rate: 0.25         # stratum 1: companies with a liquidation/administration signal
+control_rate: 0.0025    # stratum 2: everyone else (~11k per landmark)

@@ -28,7 +28,7 @@ accounts_monthly_url: "https://download.companieshouse.gov.uk/archive/Accounts_M
 # from January 2025 the monthly files sit at the site root rather than under /archive/
 accounts_recent_url: "https://download.companieshouse.gov.uk/Accounts_Monthly_Data-{month}.zip"
 accounts_archived_until: 2024-12-01
-accounts_months: {start: 2018-05, end: 2025-02}  # filed before the last landmark
+accounts_months: {start: 2018-05, end: 2026-09}  # training uses only filings before each landmark; later months serve live scoring
 
 # The Gazette (official public record): corporate insolvency notices, one category per
 # notice type. Only the notices that DEFINE an insolvency event (or are leading signals) are

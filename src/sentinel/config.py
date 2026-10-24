@@ -49,6 +49,14 @@ class Settings(BaseSettings):
     def gold_dir(self) -> Path:  # model-ready observations
         return self.data_dir / "gold"
 
+    # portfolios and scoring runs (SQLite locally, Postgres in Docker / RDS on AWS)
+    database_url: str = f"sqlite:///{(PROJECT_ROOT / 'artifacts' / 'sentinel.db').as_posix()}"
+    cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:3000"])
+
+    @property
+    def serving_db(self) -> Path:
+        return self.data_dir / "serving" / "serving.duckdb"
+
     groq_api_key: SecretStr | None = None
     api_key: SecretStr | None = None  # when set, /v1 endpoints need header X-API-Key
 
