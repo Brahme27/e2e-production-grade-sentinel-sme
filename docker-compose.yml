@@ -1,0 +1,11 @@
+name: sentinel
+services:
+  api:
+    build: .
+    image: sentinel-api:local
+    environment:
+      SENTINEL_API_KEY: ${SENTINEL_API_KEY:-local-dev-key}
+      SENTINEL_GROQ_API_KEY: ${SENTINEL_GROQ_API_KEY:-}
+    ports:
+      - "${API_PORT:-8000}:8000"
+    mem_limit: 512m
