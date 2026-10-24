@@ -128,6 +128,8 @@ def world(tmp_path_factory: pytest.TempPathFactory) -> Iterator[dict[str, Any]]:
         settings.bronze_dir / "macro" / "bank_rate.parquet"
     )
     store.build(settings)
+    store.build(settings)  # a refresh keeps the store it replaced, for rollback
+    assert (store.serving_dir(settings) / f"{store.DB_NAME}.prev").exists()
 
     settings.gold_dir.mkdir(parents=True)
     synthetic_gold(800).write_parquet(settings.gold_dir / "observations.parquet")

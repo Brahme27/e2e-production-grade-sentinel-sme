@@ -140,6 +140,14 @@ resource "aws_efs_file_system" "data" {
   }
 }
 
+# daily AWS Backup of the model, serving store and document cache (35-day retention)
+resource "aws_efs_backup_policy" "data" {
+  file_system_id = aws_efs_file_system.data.id
+  backup_policy {
+    status = "ENABLED"
+  }
+}
+
 resource "aws_efs_mount_target" "data" {
   count           = length(module.vpc.private_subnets)
   file_system_id  = aws_efs_file_system.data.id

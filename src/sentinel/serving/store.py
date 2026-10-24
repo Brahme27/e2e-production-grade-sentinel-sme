@@ -81,6 +81,8 @@ def build(settings: Settings, memory_limit: str = "2GB") -> Path:
             counts[table] = int(row[0]) if row else 0
     finally:
         db.close()
+    if target.exists():  # keep one previous store for a quick rollback (see docs/runbook.md)
+        target.replace(out / f"{DB_NAME}.prev")
     tmp.replace(target)
     log.info("serving_store", path=str(target), as_of=as_of.isoformat(), **counts)
     return target

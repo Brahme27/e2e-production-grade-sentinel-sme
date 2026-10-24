@@ -207,7 +207,7 @@ def _log_mlflow(settings: Settings, report: dict[str, Any], bundle_path: Path) -
             mlflow.log_params({"model": name, "dataset_rows": report["dataset"]["rows"]})
             mlflow.log_metrics({f"test_{k}": v for k, v in result["test"].items()})
             mlflow.log_metrics({f"valid_{k}": v for k, v in result["valid"].items()})
-            if name == report["champion"]:
+            if name == report["champion"] and report["promotion"]["bundle_written"]:
                 mlflow.log_artifact(str(bundle_path))
 
 
@@ -301,8 +301,10 @@ def run(settings: Settings, trials: int = 30, skip: tuple[str, ...] = ()) -> dic
     promote, reason = promotion_decision(report["models"][champion]["test"], current)
     report["promotion"] = {"promoted": promote, "reason": reason}
     bundle_path = out_dir / "bundle.joblib"
-    if promote or not bundle_path.exists():
+    written = promote or not bundle_path.exists()
+    if written:
         joblib.dump(bundle, bundle_path)
+    report["promotion"]["bundle_written"] = written
     reports = settings.reports_dir
     reports.mkdir(exist_ok=True)
     (reports / "model_comparison.json").write_text(
