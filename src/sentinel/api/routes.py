@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import re
 import time
+from pathlib import Path
 from typing import Annotated, Any
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request
@@ -12,7 +13,6 @@ from prometheus_client import Counter, Histogram
 from pydantic import BaseModel, Field
 
 from sentinel import portfolio
-from sentinel.config import PROJECT_ROOT
 from sentinel.memo.generate import generate_memo
 from sentinel.serving.scorer import Scorer, UnknownCompanyError, fact_sheet
 
@@ -129,6 +129,9 @@ def memo(
 class PortfolioIn(BaseModel):
     name: str = Field(min_length=1, max_length=200)
     company_numbers: list[str] = Field(min_length=1, max_length=portfolio.MAX_COMPANIES)
+    exposures: dict[str, float] = Field(
+        default_factory=dict, description="optional £ exposure per company number"
+    )
 
 
 def _run(request: Request, portfolio_id: str, tasks: BackgroundTasks) -> str:
@@ -145,7 +148,8 @@ def _run(request: Request, portfolio_id: str, tasks: BackgroundTasks) -> str:
 def create_portfolio(body: PortfolioIn, request: Request, tasks: BackgroundTasks) -> dict[str, str]:
     """Create a watchlist and score it in the background."""
     numbers = [_number(n) for n in body.company_numbers]
-    portfolio_id = portfolio.create_portfolio(request.app.state.db, body.name, numbers)
+    exposures = {_number(k): max(v, 0.0) for k, v in body.exposures.items()}
+    portfolio_id = portfolio.create_portfolio(request.app.state.db, body.name, numbers, exposures)
     return {"id": portfolio_id, "run_id": _run(request, portfolio_id, tasks)}
 
 
@@ -155,6 +159,11 @@ def rescore(portfolio_id: str, request: Request, tasks: BackgroundTasks) -> dict
         return {"run_id": _run(request, portfolio_id, tasks)}
     except KeyError as exc:
         raise HTTPException(status_code=404, detail="unknown portfolio") from exc
+
+
+@router.get("/portfolios")
+def list_portfolios(request: Request) -> list[dict[str, Any]]:
+    return portfolio.list_portfolios(request.app.state.db)
 
 
 @router.get("/portfolios/{portfolio_id}")
@@ -170,10 +179,25 @@ def get_migrations(portfolio_id: str, request: Request) -> dict[str, Any]:
     return portfolio.migrations(request.app.state.db, portfolio_id)
 
 
+@router.get("/model/report")
+def model_report(request: Request) -> dict[str, Any]:
+    """Everything the Model page shows: comparison, ablations, survival, drift, backtest."""
+    reports: Path = request.app.state.settings.reports_dir
+    path = reports / "model_comparison.json"
+    if not path.exists():
+        raise HTTPException(status_code=404, detail="no training report yet: run `poe train`")
+    report: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
+    for name in ("drift", "backtest"):
+        extra = reports / "monitoring" / f"{name}.json"
+        if extra.exists():
+            report[name] = json.loads(extra.read_text(encoding="utf-8"))
+    return report
+
+
 @router.get("/model/card")
 def model_card(request: Request) -> dict[str, Any]:
     """Headline validation numbers and intended use (full card: docs/model-card.md)."""
-    path = PROJECT_ROOT / "reports" / "model_comparison.json"
+    path = request.app.state.settings.reports_dir / "model_comparison.json"
     report = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
     champion = report.get("champion")
     engine: Scorer | None = getattr(request.app.state, "scorer", None)

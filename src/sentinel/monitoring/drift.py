@@ -21,7 +21,7 @@ import numpy as np
 import pandas as pd
 import polars as pl
 
-from sentinel.config import PROJECT_ROOT, Settings, get_settings
+from sentinel.config import Settings, get_settings
 from sentinel.log import configure_logging, get_logger
 from sentinel.models.features import CATEGORICAL, feature_names
 
@@ -111,7 +111,7 @@ def run(settings: Settings) -> dict[str, Any]:
     gold = pl.read_parquet(settings.gold_dir / "observations.parquet")
     reference = population_like(gold.filter(pl.col("split") == "train"), SAMPLE_ROWS, 1)
     current = population_like(gold.filter(pl.col("split") == "test"), SAMPLE_ROWS, 2)
-    return drift_report(reference, current, PROJECT_ROOT / "reports" / "monitoring")
+    return drift_report(reference, current, settings.reports_dir / "monitoring")
 
 
 def main(argv: list[str] | None = None) -> None:

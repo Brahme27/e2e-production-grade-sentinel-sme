@@ -50,15 +50,12 @@ def test_drift_report_and_population_like_sampling(tmp_path: Path) -> None:
 @pytest.fixture(scope="module")
 def trained(tmp_path_factory: pytest.TempPathFactory) -> Settings:
     root = tmp_path_factory.mktemp("monitor")
-    settings = Settings(data_dir=root / "data", artifacts_dir=root / "art")
+    settings = Settings(
+        data_dir=root / "data", artifacts_dir=root / "art", reports_dir=root / "reports"
+    )
     settings.gold_dir.mkdir(parents=True)
     synthetic_gold(700).write_parquet(settings.gold_dir / "observations.parquet")
-    original = train.PROJECT_ROOT
-    train.PROJECT_ROOT = root
-    try:
-        train.run(settings, trials=1, skip=("M2_ebm", "ablations", "survival"))
-    finally:
-        train.PROJECT_ROOT = original
+    train.run(settings, trials=1, skip=("M2_ebm", "ablations", "survival"))
     return settings
 
 

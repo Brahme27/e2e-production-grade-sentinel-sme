@@ -19,7 +19,7 @@ import joblib
 import numpy as np
 import polars as pl
 
-from sentinel.config import PROJECT_ROOT, Settings, get_settings
+from sentinel.config import Settings, get_settings
 from sentinel.log import configure_logging, get_logger
 from sentinel.models import metrics
 
@@ -61,7 +61,7 @@ def run(settings: Settings, follow_up_end: date = date(2026, 10, 1)) -> dict[str
     frame = pl.read_parquet(settings.gold_dir / "observations.parquet")
     bundle = joblib.load(settings.artifacts_dir / "model" / "bundle.joblib")
     result = backtest(frame, bundle, follow_up_end)
-    out = PROJECT_ROOT / "reports" / "monitoring"
+    out = settings.reports_dir / "monitoring"
     out.mkdir(parents=True, exist_ok=True)
     (out / "backtest.json").write_text(json.dumps(result, indent=1), encoding="utf-8")
     log.info("backtest", alerts=result["alerts"], validation_gini=result["validation_gini"])

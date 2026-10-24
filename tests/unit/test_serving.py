@@ -73,6 +73,7 @@ def write_snapshot(folder: Path, day: date, rows: list[dict[str, Any]]) -> None:
 def world(tmp_path_factory: pytest.TempPathFactory) -> Iterator[dict[str, Any]]:
     root = tmp_path_factory.mktemp("serving")
     settings = Settings(
+        reports_dir=root / "reports",
         data_dir=root / "data",
         artifacts_dir=root / "art",
         database_url=f"sqlite:///{(root / 'db.sqlite').as_posix()}",
@@ -130,12 +131,12 @@ def world(tmp_path_factory: pytest.TempPathFactory) -> Iterator[dict[str, Any]]:
 
     settings.gold_dir.mkdir(parents=True)
     synthetic_gold(800).write_parquet(settings.gold_dir / "observations.parquet")
-    original_root, original_rows = train.PROJECT_ROOT, train.BOOSTED_SURVIVAL_ROWS
-    train.PROJECT_ROOT, train.BOOSTED_SURVIVAL_ROWS = root, 500
+    original_rows = train.BOOSTED_SURVIVAL_ROWS
+    train.BOOSTED_SURVIVAL_ROWS = 500
     try:
         train.run(settings, trials=1, skip=("M2_ebm", "ablations"))
     finally:
-        train.PROJECT_ROOT, train.BOOSTED_SURVIVAL_ROWS = original_root, original_rows
+        train.BOOSTED_SURVIVAL_ROWS = original_rows
 
     def handler(request: httpx.Request) -> httpx.Response:
         if request.url.path == "/robots.txt":
@@ -229,7 +230,11 @@ def test_api_end_to_end(world: dict[str, Any], tmp_path: Path) -> None:
         assert memo["status"] == "verified" and memo["verification"]["unverified"] == []
         created = c.post(
             "/v1/portfolios",
-            json={"name": "Top customers", "company_numbers": ["00000101", "202", "99999999"]},
+            json={
+                "name": "Top customers",
+                "company_numbers": ["00000101", "202", "99999999"],
+                "exposures": {"101": 40000},
+            },
             headers=KEY,
         )
         assert created.status_code == 202
@@ -237,10 +242,19 @@ def test_api_end_to_end(world: dict[str, Any], tmp_path: Path) -> None:
         view = c.get(f"/v1/portfolios/{portfolio_id}", headers=KEY).json()
         assert view["latest_run"]["status"] == "done" and view["latest_run"]["failed"] == 1
         assert view["scores"][-1]["error"] == "not on the register"
+        doomed = next(r for r in view["scores"] if r["company_number"] == "00000101")
+        assert (
+            doomed["exposure"] == 40000
+            and doomed["expected_loss"] == doomed["pd_12m"] * 40000 * 0.7
+        )
+        assert view["expected_loss_12m"] == doomed["expected_loss"]
+        assert [p["id"] for p in c.get("/v1/portfolios", headers=KEY).json()] == [portfolio_id]
         assert c.post(f"/v1/portfolios/{portfolio_id}/runs", headers=KEY).status_code == 202
         moves = c.get(f"/v1/portfolios/{portfolio_id}/migrations", headers=KEY).json()
         assert moves["runs_compared"] == 2 and moves["alerts"] == []
         assert c.get("/v1/portfolios/nope", headers=KEY).status_code == 404
+        report = c.get("/v1/model/report", headers=KEY).json()
+        assert report["champion"] and "models" in report
         card = c.get("/v1/model/card", headers=KEY).json()
         assert card["name"] == "sentinel-pd-12m" and card["data_as_of"] == "2026-10-01"
         assert "sentinel_scores_total" in c.get("/metrics").text

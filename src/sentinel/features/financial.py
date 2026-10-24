@@ -21,6 +21,9 @@ from sentinel.parse.ixbrl import FIELDS, canonical, parse_document
 
 log = get_logger(__name__)
 BATCH = 2000
+MAX_DOCUMENT_BYTES = (
+    15_000_000  # uncompressed; a laptop parsing 8 at once must not run out of memory
+)
 
 
 def latest_documents(index: pl.LazyFrame, wanted: pl.DataFrame) -> pl.DataFrame:
@@ -49,9 +52,12 @@ def _parse_one(client: PoliteClient, row: dict[str, Any]) -> dict[str, Any]:
         row["member"], row["offset"], row["compressed_size"], row["size"], row["method"]
     )
     out: dict[str, Any] = {"member": row["member"], "parse_ok": False}
+    if row["size"] > MAX_DOCUMENT_BYTES:  # full accounts of a large group: out of SME scope
+        log.warning("document_skipped", member=row["member"], mb=round(row["size"] / 1e6, 1))
+        return out
     try:
         facts = parse_document(read_member(client, row["archive_url"], member))
-    except (FetchError, ValueError, OSError) as exc:
+    except (FetchError, ValueError, OSError, MemoryError) as exc:
         log.warning("document_failed", member=row["member"], error=str(exc)[:200])
         return out
     fields = canonical(facts, row["made_up_date"])

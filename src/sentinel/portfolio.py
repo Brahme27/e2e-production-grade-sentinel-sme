@@ -22,6 +22,7 @@ log = get_logger(__name__)
 BAND_ORDER = {"low": 0, "watch": 1, "high": 2, "critical": 3}
 ALERT_JUMP = 2
 MAX_COMPANIES = 500
+LGD = 0.70  # loss given default for unsecured trade credit (stated assumption)
 
 
 class Base(DeclarativeBase):
@@ -43,6 +44,7 @@ class Member(Base):
     __tablename__ = "portfolio_members"
     portfolio_id: Mapped[str] = mapped_column(ForeignKey("portfolios.id"), primary_key=True)
     company_number: Mapped[str] = mapped_column(String(8), primary_key=True)
+    exposure: Mapped[float | None] = mapped_column(Float, nullable=True)  # £ owed / credit limit
 
 
 class Run(Base):
@@ -72,13 +74,25 @@ def make_engine(url: str) -> Engine:
     return engine
 
 
-def create_portfolio(engine: Engine, name: str, numbers: list[str]) -> str:
+def create_portfolio(
+    engine: Engine, name: str, numbers: list[str], exposures: dict[str, float] | None = None
+) -> str:
     unique = sorted({n.strip().upper() for n in numbers if n.strip()})[:MAX_COMPANIES]
+    exposures = exposures or {}
     portfolio_id = uuid.uuid4().hex
     with Session(engine) as session, session.begin():
         session.add(Portfolio(id=portfolio_id, name=name))
-        session.add_all(Member(portfolio_id=portfolio_id, company_number=n) for n in unique)
+        session.add_all(
+            Member(portfolio_id=portfolio_id, company_number=n, exposure=exposures.get(n))
+            for n in unique
+        )
     return portfolio_id
+
+
+def list_portfolios(engine: Engine) -> list[dict[str, Any]]:
+    with Session(engine) as session:
+        rows = session.scalars(select(Portfolio).order_by(Portfolio.created_at.desc()))
+        return [{"id": p.id, "name": p.name, "created_at": p.created_at.isoformat()} for p in rows]
 
 
 def start_run(engine: Engine, portfolio_id: str) -> str:
@@ -153,27 +167,37 @@ def view(engine: Engine, portfolio_id: str) -> dict[str, Any]:
             list(session.scalars(select(Score).where(Score.run_id == latest.id))) if latest else []
         )
         ranked = sorted(scores, key=lambda s: -s.pd_12m if s.pd_12m is not None else 1.0)
-        rows = [
-            {
-                "company_number": s.company_number,
-                "company_name": s.company_name,
-                "pd_12m": s.pd_12m,
-                "band": s.band,
-                "error": s.error,
-            }
-            for s in ranked  # riskiest first; companies that failed to score go last
-        ]
-        members = len(
-            list(
-                session.scalars(
-                    select(Member.company_number).where(Member.portfolio_id == portfolio_id)
-                )
+        exposures = {
+            m.company_number: m.exposure
+            for m in session.scalars(select(Member).where(Member.portfolio_id == portfolio_id))
+        }
+        rows: list[dict[str, Any]] = []
+        for s in ranked:  # riskiest first; companies that failed to score go last
+            exposure = exposures.get(s.company_number)
+            expected_loss = (
+                s.pd_12m * exposure * LGD if s.pd_12m is not None and exposure is not None else None
             )
-        )
+            rows.append(
+                {
+                    "company_number": s.company_number,
+                    "company_name": s.company_name,
+                    "pd_12m": s.pd_12m,
+                    "band": s.band,
+                    "exposure": exposure,
+                    "expected_loss": expected_loss,
+                    "error": s.error,
+                }
+            )
+        members = len(exposures)
+        total_el = sum(r["expected_loss"] or 0.0 for r in rows)
         return {
             "id": portfolio.id,
             "name": portfolio.name,
             "companies": members,
+            "lgd": LGD,
+            "expected_loss_12m": total_el
+            if any(r["expected_loss"] is not None for r in rows)
+            else None,
             "latest_run": {
                 "id": latest.id,
                 "status": latest.status,

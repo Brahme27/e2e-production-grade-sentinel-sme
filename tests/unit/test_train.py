@@ -51,10 +51,11 @@ def synthetic_gold(n_per_split: int = 1500) -> pl.DataFrame:
 
 
 def test_training_pipeline_end_to_end(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    settings = Settings(data_dir=tmp_path / "data", artifacts_dir=tmp_path / "art")
+    settings = Settings(
+        data_dir=tmp_path / "data", artifacts_dir=tmp_path / "art", reports_dir=tmp_path / "reports"
+    )
     settings.gold_dir.mkdir(parents=True)
     synthetic_gold().write_parquet(settings.gold_dir / "observations.parquet")
-    monkeypatch.setattr(train, "PROJECT_ROOT", tmp_path)
     monkeypatch.setattr(train, "BOOSTED_SURVIVAL_ROWS", 800)
     report = train.run(settings, trials=2, skip=("M2_ebm",))
     assert set(report["models"]) == {"B0_rules", "B1_taffler_style", "M1_logistic", "M3_lightgbm"}

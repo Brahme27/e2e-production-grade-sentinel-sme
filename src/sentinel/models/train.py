@@ -23,7 +23,7 @@ import numpy as np
 import pandas as pd
 import polars as pl
 
-from sentinel.config import PROJECT_ROOT, Settings, get_settings
+from sentinel.config import Settings, get_settings
 from sentinel.log import configure_logging, get_logger
 from sentinel.models import metrics
 from sentinel.models.binary import LightGBM, Scorer, ladder
@@ -290,7 +290,7 @@ def run(settings: Settings, trials: int = 30, skip: tuple[str, ...] = ()) -> dic
     }
     out_dir = settings.artifacts_dir / "model"
     out_dir.mkdir(parents=True, exist_ok=True)
-    previous = PROJECT_ROOT / "reports" / "model_comparison.json"
+    previous = settings.reports_dir / "model_comparison.json"
     current = (
         json.loads(previous.read_text())["models"][json.loads(previous.read_text())["champion"]][
             "test"
@@ -303,7 +303,7 @@ def run(settings: Settings, trials: int = 30, skip: tuple[str, ...] = ()) -> dic
     bundle_path = out_dir / "bundle.joblib"
     if promote or not bundle_path.exists():
         joblib.dump(bundle, bundle_path)
-    reports = PROJECT_ROOT / "reports"
+    reports = settings.reports_dir
     reports.mkdir(exist_ok=True)
     (reports / "model_comparison.json").write_text(
         json.dumps(report, indent=1, default=str), encoding="utf-8"

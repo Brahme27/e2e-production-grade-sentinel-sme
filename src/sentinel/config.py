@@ -25,6 +25,8 @@ class Settings(BaseSettings):
     data_dir: Path = Field(default=PROJECT_ROOT / "data")
     artifacts_dir: Path = Field(default=PROJECT_ROOT / "artifacts")
     configs_dir: Path = Field(default=PROJECT_ROOT / "configs")
+    # committed evaluation and monitoring reports (every README number comes from here)
+    reports_dir: Path = Field(default=PROJECT_ROOT / "reports")
     llm_config_path: Path = Field(default=PROJECT_ROOT / "configs" / "litellm.yaml")
     # every LLM reply is cached here (committed), so tests and CI replay without a key
     llm_cache_dir: Path = Field(default=PROJECT_ROOT / "cache" / "llm")

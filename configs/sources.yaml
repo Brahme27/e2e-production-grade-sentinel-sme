@@ -43,8 +43,8 @@ gazette:
     G405010101: {kind: administration, label: Administration orders}
     G405010202: {kind: cvl, label: "Creditors' voluntary liquidation: appointment of liquidators"}
     G405010311: {kind: compulsory, label: Winding-up orders}
-    G405010501: {kind: receivership, label: Appointment of administrative receivers}
-    G405010502: {kind: receivership, label: Appointment of receivers}
+    # Receivership categories (G405010501/02) held 13 notices in 8 years but cost ~180
+    # requests at the 10 s crawl delay; receiverships are caught by register status instead.
     G405010307: {kind: petition, label: Petitions to wind-up (leading signal, not an event)}
     G405010303: {kind: petition_dismissed, label: Dismissal of winding-up petition}
     # Members' voluntary liquidation is a SOLVENT wind-down: never an insolvency event. Its
