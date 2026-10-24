@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1.7
-# RegLens compliance console (Next.js standalone output).
+# Sentinel-SME console (Next.js standalone output).
 
 FROM node:24-alpine AS deps
 WORKDIR /app

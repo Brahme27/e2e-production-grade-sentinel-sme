@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import json
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
+from urllib.parse import quote_plus
 
-from pydantic import Field, SecretStr
+from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
@@ -54,6 +56,19 @@ class Settings(BaseSettings):
     # portfolios and scoring runs (SQLite locally, Postgres in Docker / RDS on AWS)
     database_url: str = f"sqlite:///{(PROJECT_ROOT / 'artifacts' / 'sentinel.db').as_posix()}"
     cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:3000"])
+    # on AWS: RDS host + the RDS-managed secret (JSON with username/password) instead of a URL
+    db_host: str | None = None
+    db_credentials: SecretStr | None = None
+
+    @model_validator(mode="after")
+    def _database_from_rds_secret(self) -> Settings:
+        if self.db_host and self.db_credentials:
+            creds = json.loads(self.db_credentials.get_secret_value())
+            user, password = quote_plus(creds["username"]), quote_plus(creds["password"])
+            self.database_url = (
+                f"postgresql+psycopg://{user}:{password}@{self.db_host}:5432/sentinel"
+            )
+        return self
 
     @property
     def serving_db(self) -> Path:
