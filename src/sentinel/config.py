@@ -57,6 +57,8 @@ class Settings(BaseSettings):
     def serving_db(self) -> Path:
         return self.data_dir / "serving" / "serving.duckdb"
 
+    # optional Slack/Teams incoming-webhook URL for risk-band migration alerts
+    alert_webhook_url: SecretStr | None = None
     groq_api_key: SecretStr | None = None
     api_key: SecretStr | None = None  # when set, /v1 endpoints need header X-API-Key
 
