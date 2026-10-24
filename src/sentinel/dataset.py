@@ -32,12 +32,14 @@ from sentinel.ingest.http import PoliteClient
 from sentinel.ingest.macro import macro_features
 from sentinel.ingest.register import snapshot_path
 from sentinel.ingest.sources import Sources, load_sources
-from sentinel.labels.outcomes import INSOLVENCY, outcomes, population
+from sentinel.labels.outcomes import DISSOLUTION, INSOLVENCY, outcomes, population
 from sentinel.log import configure_logging, get_logger
 
 log = get_logger(__name__)
 
 FOLLOW_UP_END = date(2026, 10, 1)  # the latest register snapshot (ADR 0002)
+YEAR_DAYS = 365
+FILING_LOOKBACK_YEARS = 6  # older filings change no feature; dropping them keeps memory low
 SPLITS = {
     "train": (date(2020, 1, 1), date(2022, 12, 31)),
     "valid": (date(2023, 1, 1), date(2023, 12, 31)),
@@ -74,54 +76,95 @@ def resolved_notices(settings: Settings, sources: Sources) -> pl.DataFrame:
     return resolved
 
 
+DIGITS = tuple("0123456789")
+BUCKETS = (*DIGITS, "other")  # last digit of the company number: ~10 equal slices
+
+
+def in_bucket(bucket: str) -> pl.Expr:
+    last = pl.col("company_number").str.slice(-1)
+    return ~last.is_in(DIGITS) if bucket == "other" else last == bucket
+
+
+def population_dir(settings: Settings, t0: date) -> Path:
+    return settings.silver_dir / "population" / f"landmark={t0}"
+
+
 def build_population(
     settings: Settings, sources: Sources, t0: date, *, force: bool = False
 ) -> Path:
-    out = settings.silver_dir / "population" / f"landmark={t0}.parquet"
-    if out.exists() and not force:
+    """Everyone at risk at ``t0`` with outcome and cheap features, one bucket at a time.
+
+    Processing a tenth of the companies at a time keeps peak memory well under 2 GB on a
+    laptop; each bucket is written as its own Parquet part, so a stopped run resumes.
+    """
+    out = population_dir(settings, t0)
+    done = out / "_done"
+    if done.exists() and not force:
         return out
+    out.mkdir(parents=True, exist_ok=True)
+    done.unlink(missing_ok=True)
     snaps = _snapshots(settings, sources)
-    current = dict(snaps)[t0]
     previous = max(((d, p) for d, p in snaps if d < t0), default=None)
     later = [(d, p) for d, p in snaps if d > t0]
-    snap = pl.scan_parquet(current)
-    at_risk = population(snap).collect()
     notices = resolved_notices(settings, sources)
-    labels = outcomes(at_risk, notices, later, t0, FOLLOW_UP_END)
-    register = register_features(
-        snap.join(at_risk.lazy(), on="company_number", how="semi"),
-        pl.scan_parquet(previous[1]) if previous else None,
-        t0,
-    )
-    index = pl.scan_parquet(settings.bronze_dir / "accounts_index" / "month=*.parquet")
-    filing = filing_features(filings(index), t0)
-    gazette = gazette_features(notices.lazy(), t0)
     rates = pl.read_parquet(settings.bronze_dir / "macro" / "bank_rate.parquet")
-    frame = (
-        labels.lazy()
-        .join(register, on="company_number", how="left")
-        .join(filing, on="company_number", how="left")
-        .join(gazette, on="company_number", how="left")
-        .with_columns(
-            pl.col("filings_total").is_not_null().alias("has_electronic_accounts"),
-            pl.col("petitions_ever").fill_null(0),
-            pl.col("petitions_12m").fill_null(0),
-            pl.col("petitions_dismissed_12m").fill_null(0),
-            *[pl.lit(v).alias(k) for k, v in macro_features(rates, t0).items()],
+    filings_path = filings_table(settings)
+    lookback = date(t0.year - FILING_LOOKBACK_YEARS, t0.month, 1)
+    for bucket in BUCKETS:
+        part = out / f"part-{bucket}.parquet"
+        if part.exists() and not force:
+            continue
+        keep = in_bucket(bucket)
+        snap = pl.scan_parquet(dict(snaps)[t0]).filter(keep)
+        at_risk = population(snap).collect()
+        labels = outcomes(at_risk, notices.filter(keep), later, t0, FOLLOW_UP_END, restrict=keep)
+        register = register_features(
+            snap.join(at_risk.lazy(), on="company_number", how="semi"),
+            pl.scan_parquet(previous[1]).filter(keep) if previous else None,
+            t0,
+        )
+        filed = pl.scan_parquet(filings_path).filter(keep & (pl.col("available_from") > lookback))
+        frame = (
+            labels.lazy()
+            .join(register, on="company_number", how="left")
+            .join(filing_features(filed, t0), on="company_number", how="left")
+            .join(
+                gazette_features(notices.lazy().filter(keep), t0), on="company_number", how="left"
+            )
+            .with_columns(
+                pl.col("filings_total").is_not_null().alias("has_electronic_accounts"),
+                pl.col("petitions_ever").fill_null(0),
+                pl.col("petitions_12m").fill_null(0),
+                pl.col("petitions_dismissed_12m").fill_null(0),
+                *[pl.lit(v).alias(k) for k, v in macro_features(rates, t0).items()],
+            )
+            .collect()
+        )
+        frame.write_parquet(part, compression="zstd")
+    done.touch()
+    scan = pl.scan_parquet(out / "part-*.parquet")
+    within_year = pl.col("time_days") <= YEAR_DAYS
+    stats = (
+        scan.select(
+            pl.len().alias("companies"),
+            ((pl.col("cause") == INSOLVENCY) & within_year).mean().alias("insolvency_12m"),
+            ((pl.col("cause") == DISSOLUTION) & within_year).mean().alias("exit_12m"),
         )
         .collect()
+        .row(0, named=True)
     )
-    out.parent.mkdir(parents=True, exist_ok=True)
-    frame.write_parquet(out, compression="zstd")
-    year = frame.filter(pl.col("time_days") <= 365)  # noqa: PLR2004
-    log.info(
-        "population",
-        t0=str(t0),
-        companies=frame.height,
-        insolvency_12m=round(year.filter(pl.col("cause") == INSOLVENCY).height / frame.height, 5),
-        exit_12m=round(year.filter(pl.col("cause") == 2).height / frame.height, 5),  # noqa: PLR2004
-        label_sources=frame["label_source"].value_counts().to_dicts(),
-    )
+    sources_count = scan.group_by("label_source").len().collect().to_dicts()
+    log.info("population", t0=str(t0), label_sources=sources_count, **stats)
+    return out
+
+
+def filings_table(settings: Settings) -> Path:
+    """Slim, precomputed filing history (one pass over the 20M-row accounts index)."""
+    out = settings.silver_dir / "filings.parquet"
+    if not out.exists():
+        out.parent.mkdir(parents=True, exist_ok=True)
+        index = pl.scan_parquet(settings.bronze_dir / "accounts_index" / "month=*.parquet")
+        filings(index).sink_parquet(out, compression="zstd")
     return out
 
 
@@ -138,8 +181,12 @@ def sample(settings: Settings, landmarks: list[date], config: dict[str, Any]) ->
     horizon = int(config["case_horizon_days"])
     frames = []
     for t0 in landmarks:
-        pop = pl.read_parquet(settings.silver_dir / "population" / f"landmark={t0}.parquet")
-        pop = pop.sort("company_number")
+        scan = pl.scan_parquet(population_dir(settings, t0) / "part-*.parquet")
+        keys = (
+            scan.select("company_number", "register_insolvency_days", "gazette_signal_days")
+            .sort("company_number")
+            .collect()
+        )
         rng = np.random.default_rng(int(config["seed"]) + t0.toordinal())
         screened = (pl.col("register_insolvency_days") <= horizon) | (
             pl.col("gazette_signal_days") <= horizon
@@ -149,16 +196,17 @@ def sample(settings: Settings, landmarks: list[date], config: dict[str, Any]) ->
             .then(pl.lit(float(config["case_rate"])))
             .otherwise(pl.lit(float(config["control_rate"])))
         )
-        drawn = pop.with_columns(pl.Series("u", rng.random(pop.height)), rate.alias("rate"))
-        frames.append(
-            drawn.filter(pl.col("u") < pl.col("rate"))
-            .with_columns(
+        chosen = (
+            keys.with_columns(pl.Series("u", rng.random(keys.height)), rate.alias("rate"))
+            .filter(pl.col("u") < pl.col("rate"))
+            .select(
+                "company_number",
                 (1.0 / pl.col("rate")).alias("weight"),
                 (pl.col("rate") == float(config["case_rate"])).alias("stratum_screened"),
             )
-            .drop("u", "rate")
         )
-    sampled = pl.concat(frames, how="diagonal_relaxed")
+        frames.append(scan.join(chosen.lazy(), on="company_number", how="inner").collect())
+    sampled = pl.concat(frames, how="diagonal_relaxed").sort("t0", "company_number")
     out.parent.mkdir(parents=True, exist_ok=True)
     sampled.write_parquet(out, compression="zstd")
     summary = sampled.group_by("t0").agg(
@@ -208,7 +256,7 @@ def gold(settings: Settings) -> Path:
         .with_columns(
             pl.col("parse_ok").fill_null(False).alias("has_financials"),
             split.alias("split"),
-            ((pl.col("cause") == INSOLVENCY) & (pl.col("time_days") <= 365)).alias("y_12m"),  # noqa: PLR2004
+            ((pl.col("cause") == INSOLVENCY) & (pl.col("time_days") <= YEAR_DAYS)).alias("y_12m"),
         )
         .collect()
     )

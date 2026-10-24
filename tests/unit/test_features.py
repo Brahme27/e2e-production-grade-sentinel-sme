@@ -250,7 +250,7 @@ def test_bank_rate_parsing_and_lookup() -> None:
 # ---------------------------------------------------------------- sampling
 def test_stratified_sample_keeps_screened_and_weights_the_rest(tmp_path: Path) -> None:
     settings = Settings(data_dir=tmp_path)
-    folder = settings.silver_dir / "population"
+    folder = settings.silver_dir / "population" / f"landmark={T0}"
     folder.mkdir(parents=True)
     n = 20_000
     rng = np.random.default_rng(0)
@@ -264,7 +264,7 @@ def test_stratified_sample_keeps_screened_and_weights_the_rest(tmp_path: Path) -
             "register_insolvency_days": [200 if s else None for s in screened],
             "gazette_signal_days": [None] * n,
         }
-    ).write_parquet(folder / f"landmark={T0}.parquet")
+    ).write_parquet(folder / "part-0.parquet")
     config = {"seed": 1, "case_horizon_days": 730, "case_rate": 1.0, "control_rate": 0.05}
     drawn = sample(settings, [T0], config)
     assert drawn.filter(pl.col("stratum_screened")).height == int(screened.sum())  # all kept

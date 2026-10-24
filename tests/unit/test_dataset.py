@@ -139,7 +139,10 @@ def serve_archive(settings: Settings) -> PoliteClient:
 def test_population_sample_financials_gold(lake: Settings) -> None:
     sources = load_sources(PROJECT_ROOT / "configs" / "sources.yaml")
     population_path = build_population(lake, sources, T0)
-    pop = {r["company_number"]: r for r in pl.read_parquet(population_path).iter_rows(named=True)}
+    pop = {
+        r["company_number"]: r
+        for r in pl.read_parquet(population_path / "part-*.parquet").iter_rows(named=True)
+    }
     assert pop["INSOLVENT"]["cause"] == INSOLVENCY and pop["INSOLVENT"]["label_source"] == "gazette"
     assert pop["INSOLVENT"]["petitions_ever"] == 1  # matched by name, published before t0
     assert pop["DISSOLVED"]["cause"] == DISSOLUTION
@@ -174,6 +177,6 @@ def test_population_sample_financials_gold(lake: Settings) -> None:
 def test_provisional_build_without_gazette(lake: Settings) -> None:
     (lake.bronze_dir / "gazette" / "notices.parquet").unlink()
     sources = load_sources(PROJECT_ROOT / "configs" / "sources.yaml")
-    pop = pl.read_parquet(build_population(lake, sources, T0))
+    pop = pl.read_parquet(build_population(lake, sources, T0) / "part-*.parquet")
     insolvent = pop.filter(pl.col("company_number") == "INSOLVENT").row(0, named=True)
     assert insolvent["cause"] == INSOLVENCY and insolvent["label_source"] == "register"

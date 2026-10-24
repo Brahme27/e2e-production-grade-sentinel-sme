@@ -68,6 +68,15 @@ typecheck = { cmd = "mypy src", help = "Static type checks" }
 test = { cmd = "pytest", help = "Run tests with coverage" }
 check = { sequence = ["lint", "typecheck", "test"], help = "Everything CI runs" }
 api = { cmd = "uvicorn sentinel.api.app:create_app --factory --reload --port 8000", help = "Run the API" }
+# data pipeline (Polars thread pool capped: a laptop with 8 GB RAM runs out otherwise)
+ingest = { sequence = [
+    { cmd = "python -m sentinel.ingest.register" },
+    { cmd = "python -m sentinel.ingest.accounts_index" },
+    { cmd = "python -m sentinel.ingest.gazette" },
+    { cmd = "python -m sentinel.ingest.macro" },
+], help = "Download every public source (hours: the Gazette asks for a 10 s crawl delay)" }
+dataset = { cmd = "python -m sentinel.dataset all", env = { POLARS_MAX_THREADS = "4" }, help = "population -> sample -> financials -> gold" }
+train = { cmd = "python -m sentinel.models.train", env = { POLARS_MAX_THREADS = "4" }, help = "Train, compare and register models" }
 up = { cmd = "docker compose up -d --build", help = "Build and start the stack" }
 down = { cmd = "docker compose down", help = "Stop the stack" }
 

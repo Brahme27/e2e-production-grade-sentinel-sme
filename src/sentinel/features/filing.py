@@ -37,13 +37,17 @@ def filings(index: pl.LazyFrame) -> pl.LazyFrame:
         .with_columns(
             (pl.col("available_from") - pl.col("made_up_date")).dt.total_days().alias("lag_days")
         )
-        .unique(subset=["company_number", "made_up_date"], keep="first")
     )
 
 
 def filing_features(filed: pl.LazyFrame, t0: date) -> pl.LazyFrame:
     """One row per company with at least one electronic filing known at t0."""
-    known = available_by(filed, t0).sort("company_number", "made_up_date")
+    # a period filed twice (amended accounts) counts once: its first filing sets lateness
+    known = (
+        available_by(filed, t0)
+        .sort("company_number", "made_up_date", "available_from")
+        .unique(subset=["company_number", "made_up_date"], keep="first", maintain_order=True)
+    )
     history = known.group_by("company_number").agg(
         pl.col("made_up_date").last().alias("last_made_up"),
         pl.col("available_from").last().alias("last_filed"),

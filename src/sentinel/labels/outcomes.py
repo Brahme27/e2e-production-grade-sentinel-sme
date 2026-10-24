@@ -60,7 +60,10 @@ def _midpoint(start: date, end: date) -> date:
 
 
 def register_transitions(
-    at_risk: pl.DataFrame, later: list[tuple[date, Path]], t0: date
+    at_risk: pl.DataFrame,
+    later: list[tuple[date, Path]],
+    t0: date,
+    restrict: pl.Expr | None = None,
 ) -> pl.DataFrame:
     """For each company, the first later snapshot interval where it went insolvent or left."""
     unresolved = at_risk.select("company_number")
@@ -68,6 +71,8 @@ def register_transitions(
     previous = t0
     for snap_date, path in later:
         snap = pl.scan_parquet(path).select("company_number", "status")
+        if restrict is not None:  # read only the slice of the register being processed
+            snap = snap.filter(restrict)
         joined = unresolved.lazy().join(snap, on="company_number", how="left").collect()
         gone = joined.filter(pl.col("status").is_null() | (pl.col("status") == "Dissolved"))
         insolvent = joined.filter(
@@ -116,11 +121,13 @@ def outcomes(
     later_snapshots: list[tuple[date, Path]],
     t0: date,
     end: date,
+    *,
+    restrict: pl.Expr | None = None,
 ) -> pl.DataFrame:
     """One row per company: time (days from t0), cause, event date and where it came from."""
     gazette = _first_after(gazette_dates(notices, EVENT_KINDS), t0, end, "gz")
     solvent = _first_after(gazette_dates(notices, ("mvl",)), t0, end, "mvl").drop("mvl_kind")
-    transitions = register_transitions(at_risk, later_snapshots, t0)
+    transitions = register_transitions(at_risk, later_snapshots, t0, restrict)
     frame = (
         at_risk.select("company_number")
         .join(gazette, on="company_number", how="left")
