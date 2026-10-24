@@ -19,6 +19,7 @@ from fastapi.responses import JSONResponse, Response
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 
 from sentinel import __version__
+from sentinel.api.limits import SlidingWindowLimiter, limit_requests
 from sentinel.api.routes import router
 from sentinel.config import Settings, get_settings
 from sentinel.ingest.accounts_index import CH_HOST
@@ -99,6 +100,8 @@ def create_app(
         app.state.llm = llm or build_client(settings)
         app.state.db = make_engine(settings.database_url)
         app.state.score_cache = {}
+        app.state.limiter = SlidingWindowLimiter(settings.rate_limit_per_minute)
+        app.state.memo_limiter = SlidingWindowLimiter(settings.memo_limit_per_minute)
         log.info("api_started", version=__version__, ready=app.state.scorer is not None)
         yield
         app.state.db.dispose()
@@ -111,5 +114,5 @@ def create_app(
         allow_headers=["Content-Type", "X-API-Key"],
     )
     app.include_router(ops)
-    app.include_router(router, dependencies=[Depends(require_api_key)])
+    app.include_router(router, dependencies=[Depends(require_api_key), Depends(limit_requests)])
     return app

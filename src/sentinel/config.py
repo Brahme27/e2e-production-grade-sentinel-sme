@@ -78,6 +78,8 @@ class Settings(BaseSettings):
     alert_webhook_url: SecretStr | None = None
     groq_api_key: SecretStr | None = None
     api_key: SecretStr | None = None  # when set, /v1 endpoints need header X-API-Key
+    rate_limit_per_minute: int = Field(default=600, ge=1)  # per caller, every /v1 endpoint
+    memo_limit_per_minute: int = Field(default=10, ge=1)  # per caller, memos (LLM calls)
 
 
 @lru_cache(maxsize=1)

@@ -13,6 +13,7 @@ from prometheus_client import Counter, Histogram
 from pydantic import BaseModel, Field
 
 from sentinel import portfolio
+from sentinel.api.limits import limit_memos
 from sentinel.memo.generate import generate_memo
 from sentinel.serving.scorer import Scorer, UnknownCompanyError, fact_sheet
 
@@ -110,7 +111,7 @@ def explain(
     }
 
 
-@router.post("/companies/{number}/memo")
+@router.post("/companies/{number}/memo", dependencies=[Depends(limit_memos)])
 def memo(
     number: str, request: Request, engine: Annotated[Scorer, Depends(scorer)]
 ) -> dict[str, Any]:

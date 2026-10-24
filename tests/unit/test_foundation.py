@@ -8,6 +8,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from sentinel.api.app import create_app
+from sentinel.api.limits import SlidingWindowLimiter
 from sentinel.config import Settings, get_settings
 from sentinel.llm.client import LLMClient
 from sentinel.log import configure_logging, get_logger
@@ -47,6 +48,29 @@ def test_api_ops_and_key(tmp_path: Path) -> None:
             c.get("/v1/model/card", headers={"X-API-Key": "k"}).json()["name"] == "sentinel-pd-12m"
         )
         assert "python_info" in c.get("/metrics").text
+
+
+def test_sliding_window_limiter() -> None:
+    limiter = SlidingWindowLimiter(per_minute=2)
+    assert limiter.allow("a", now=0.0) == (True, 0)
+    assert limiter.allow("a", now=10.0) == (True, 0)
+    allowed, retry_after = limiter.allow("a", now=20.0)
+    assert not allowed and 40 <= retry_after <= 41  # the first hit leaves the window at 60 s
+    assert limiter.allow("b", now=20.0)[0]  # callers are counted separately
+    assert limiter.allow("a", now=60.0)[0]
+
+
+def test_api_rate_limit(tmp_path: Path) -> None:
+    settings = Settings(
+        rate_limit_per_minute=2,
+        data_dir=tmp_path / "data",
+        artifacts_dir=tmp_path / "art",
+        database_url=f"sqlite:///{(tmp_path / 'db.sqlite').as_posix()}",
+    )
+    with TestClient(create_app(settings, llm=LLMClient(None, tmp_path / "llm"))) as c:
+        assert [c.get("/v1/model/card").status_code for _ in range(3)] == [200, 200, 429]
+        assert c.get("/v1/model/card").headers["Retry-After"]
+        assert c.get("/health").status_code == 200  # ops endpoints are never limited
 
 
 def test_database_url_from_rds_managed_secret() -> None:
