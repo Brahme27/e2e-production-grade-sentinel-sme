@@ -170,6 +170,7 @@ def test_store_lookups(world: dict[str, Any]) -> None:
     assert store_.accounts_index("00000101").height == 1
     assert [r["company_number"] for r in store_.search("widgets")] == ["00000101", "00000202"]
     assert store_.search("x") == []  # too short
+    assert sorted(store_.sample_active(5, seed=1)) == ["00000101", "00000202"]
 
 
 def test_live_scoring_with_a_real_filing(world: dict[str, Any]) -> None:

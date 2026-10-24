@@ -48,20 +48,24 @@ def _number(raw: str) -> str:
     return number
 
 
-def score_or_404(request: Request, engine: Scorer, number: str) -> dict[str, Any]:
+def score_or_404(
+    request: Request, engine: Scorer, number: str, *, fresh: bool = False
+) -> dict[str, Any]:
     """For HTTP callers: an unknown company is a 404."""
     try:
-        return score_cached(request, engine, number)
+        return score_cached(request, engine, number, fresh=fresh)
     except UnknownCompanyError as exc:
         raise HTTPException(
             status_code=404, detail=f"{number} is not on the register snapshot"
         ) from exc
 
 
-def score_cached(request: Request, engine: Scorer, number: str) -> dict[str, Any]:
+def score_cached(
+    request: Request, engine: Scorer, number: str, *, fresh: bool = False
+) -> dict[str, Any]:
     """Score with a short in-process cache; UnknownCompanyError propagates to the caller."""
     cache: dict[str, tuple[float, dict[str, Any]]] = request.app.state.score_cache
-    hit = cache.get(number)
+    hit = None if fresh else cache.get(number)
     if hit and time.monotonic() - hit[0] < CACHE_SECONDS:
         return hit[1]
     started = time.perf_counter()
@@ -83,10 +87,17 @@ def search(
 
 @router.get("/companies/{number}/score")
 def score(
-    number: str, request: Request, engine: Annotated[Scorer, Depends(scorer)]
+    number: str,
+    request: Request,
+    engine: Annotated[Scorer, Depends(scorer)],
+    fresh: bool = False,
 ) -> dict[str, Any]:
-    """12-month PD, risk band, insolvency incidence curve, reasons and filing history."""
-    return score_or_404(request, engine, _number(number))
+    """12-month PD, risk band, insolvency incidence curve, reasons and filing history.
+
+    ``fresh=true`` recomputes instead of using the 10-minute in-process cache (the accounts
+    document stays cached on disk).
+    """
+    return score_or_404(request, engine, _number(number), fresh=fresh)
 
 
 @router.get("/companies/{number}/explain")

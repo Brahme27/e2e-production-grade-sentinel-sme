@@ -135,6 +135,15 @@ class ServingStore:
         )
         return frame.to_dicts()
 
+    def sample_active(self, n: int, seed: int) -> list[str]:
+        """A repeatable random sample of active company numbers (load tests, demos)."""
+        frame = self._query(
+            "SELECT company_number FROM register WHERE status = 'Active' "
+            f"USING SAMPLE reservoir({int(n)} ROWS) REPEATABLE ({int(seed)})",
+            [],
+        )
+        return [str(v) for v in frame["company_number"].to_list()]
+
     def close(self) -> None:
         self._db.close()
 
