@@ -7,25 +7,35 @@ The **earliest** of these for the company, after the observation date:
 - a Gazette notice of appointment of administrators, or an administration order;
 - a Gazette notice of appointment of liquidators in a **creditors'** voluntary liquidation;
 - a Gazette winding-up order (compulsory liquidation);
-- a Gazette appointment of a receiver or administrative receiver;
 - or, where no Gazette notice matched, a register snapshot showing an insolvency status
   (Liquidation, In Administration, Voluntary Arrangement, Receivership…). The date is then
   the midpoint between the last snapshot without that status and the first one with it.
+  This also catches receiverships: their Gazette categories held 13 notices in 8 years, so
+  they are not harvested (`configs/sources.yaml`).
+
+A register "Liquidation" status is ambiguous: it covers solvent members' liquidations too.
+It counts as insolvency only when no members' voluntary liquidation (MVL) notice explains
+it. "Live but Receiver Manager on at least one charge" is not an event: a receiver holds one
+charged asset, and the company itself trades on.
 
 Gazette notices are matched to companies by company number. Where the notice has none
 (about 4% of event notices, 36% of petitions), they are matched by normalised company name
 against the register snapshot, but only when that name is unique.
 
-**Not events:** *members'* voluntary liquidation (a solvent wind-down; excluded at source),
-and winding-up *petitions*. A petition is a creditor's demand, often dismissed or paid, so
-it becomes a **feature** (known before the observation date), never a label.
+**Not events:** winding-up *petitions*. A petition is a creditor's demand, often dismissed
+or paid, so it becomes a **feature** (known before the observation date), never a label.
 
-## Competing event (cause 2): dissolution without insolvency
-The company leaves the register (absent from a later snapshot, or status Dissolved) with no
-insolvency event before that. This is usually a voluntary strike-off: owners closing a
-company, not a credit loss. Its date is the midpoint of the snapshot interval in which it
-disappeared. Modelling this separately stops "retired" being learned as "failed", and stops
-the insolvency risk of firms likely to close quietly from being overstated.
+## Competing event (cause 2): solvent exit
+Either of these, with no insolvency event before it:
+- the company leaves the register (absent from a later snapshot, or status Dissolved). This
+  is usually a voluntary strike-off: owners closing a company, not a credit loss. Its date is
+  the midpoint of the snapshot interval in which it disappeared;
+- a Gazette notice appointing liquidators in a **members'** voluntary liquidation (a solvent
+  wind-down, where directors have sworn the company can pay its debts in full).
+
+Modelling this separately stops "retired" being learned as "failed", and stops the
+insolvency risk of firms likely to close quietly from being overstated. If both causes fall
+on the same day, insolvency wins.
 
 ## Censoring
 Still on the register and not insolvent at the end of follow-up, **2026-10-01** (the latest
