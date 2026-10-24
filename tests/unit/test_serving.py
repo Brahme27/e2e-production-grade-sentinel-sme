@@ -21,6 +21,7 @@ from sentinel.config import PROJECT_ROOT, Settings
 from sentinel.ingest.http import PoliteClient
 from sentinel.ingest.sources import load_sources
 from sentinel.llm.client import LLMClient, LLMResponse
+from sentinel.memo import evaluate as memo_evaluate
 from sentinel.models import train
 from sentinel.serving import store
 from sentinel.serving.scorer import Scorer, UnknownCompanyError, fact_sheet
@@ -211,6 +212,21 @@ class MemoLLM:
             "figures_cited": [f"{pd12:.1f}%"],
         }
         return LLMResponse(json.dumps(reply), model="fake")
+
+
+def test_memo_evaluation(world: dict[str, Any], tmp_path: Path) -> None:
+    settings: Settings = world["settings"]
+    report = memo_evaluate.run(
+        settings, 5, seed=1, scorer=world["scorer"], llm=LLMClient(MemoLLM(), tmp_path / "llm")
+    )
+    assert report["memos"] == report["written"] == 2
+    assert report["verified_first_draft"] == 2 and report["flagged"] == 0
+    assert report["numeric_faithfulness"] == 1.0
+    assert (settings.reports_dir / "memo_eval.json").exists()
+    offline = memo_evaluate.run(
+        settings, 5, seed=1, scorer=world["scorer"], llm=LLMClient(None, tmp_path / "llm2")
+    )
+    assert offline["unavailable"] == 2 and offline["numeric_faithfulness"] is None
 
 
 def test_api_end_to_end(world: dict[str, Any], tmp_path: Path) -> None:

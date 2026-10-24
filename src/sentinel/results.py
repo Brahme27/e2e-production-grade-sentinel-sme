@@ -41,6 +41,7 @@ def render(
     drift: dict[str, Any],
     backtest: dict[str, Any],
     dataset: list[dict[str, Any]],
+    memo: dict[str, Any] | None = None,
 ) -> str:
     champion = report["champion"]
     best = report["models"][champion]["test"]
@@ -162,6 +163,19 @@ def render(
         ]
         lines += [f"| {k} | {_num(v['psi'])} | {v['status']} |" for k, v in top]
         lines.append("")
+    if memo and memo.get("written"):
+        lines += [
+            "## Credit memos: is every figure traceable? (ADR 0006)",
+            "",
+            f"- {memo['written']} memos written for randomly drawn active companies "
+            f"(prompt `{memo['prompt_version']}`)",
+            f"- figures traced to the fact sheet: **{_pct(memo['numeric_faithfulness'])}** "
+            f"({memo['numbers_traced']} of {memo['numbers_cited']})",
+            f"- clean on the first draft: {memo['verified_first_draft']}; "
+            f"clean after the checker asked for a correction: {memo['verified_after_correction']}; "
+            f"still flagged for the analyst: {memo['flagged']}",
+            "",
+        ]
     lines += [
         "## Headline",
         "",
@@ -182,7 +196,8 @@ def run(settings: Settings, out: Path | None = None) -> Path:
     summary = settings.gold_dir / "summary.json"
     dataset = json.loads(summary.read_text(encoding="utf-8")) if summary.exists() else []
     target = out or PROJECT_ROOT / "docs" / "RESULTS.md"
-    target.write_text(render(report, drift, backtest, dataset), encoding="utf-8")
+    memo = _load(settings.reports_dir / "memo_eval.json")
+    target.write_text(render(report, drift, backtest, dataset, memo), encoding="utf-8")
     log.info("results_written", path=str(target))
     return target
 

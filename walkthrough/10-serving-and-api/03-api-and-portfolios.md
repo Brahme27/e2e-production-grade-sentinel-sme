@@ -17,7 +17,9 @@
 | `/health`, `/ready`, `/metrics` | liveness, readiness (503 until a model and store exist), Prometheus |
 
 All `/v1` endpoints need the `X-API-Key` header; the console's server adds it, so the key never
-reaches a browser.
+reaches a browser. Each caller (identified by a hash of its key) may make 600 requests a
+minute, and 10 memo requests a minute because each memo can mean three LLM calls. Over the
+limit, the API answers `429` with a `Retry-After` header (`src/sentinel/api/limits.py`).
 
 ## Watchlists and alerts
 A credit team uploads its customers (`01234567, 40000` per line). Each run stores every

@@ -75,7 +75,19 @@ def test_training_pipeline_end_to_end(tmp_path: Path, monkeypatch: pytest.Monkey
     assert (settings.artifacts_dir / "mlflow.db").exists()
     from sentinel import results  # noqa: PLC0415
 
+    memo = {
+        "written": 4,
+        "prompt_version": "memo-v1",
+        "numeric_faithfulness": 0.95,
+        "numbers_traced": 19,
+        "numbers_cited": 20,
+        "verified_first_draft": 3,
+        "verified_after_correction": 1,
+        "flagged": 0,
+    }
+    (tmp_path / "reports" / "memo_eval.json").write_text(json.dumps(memo))
     page = results.run(settings, out=tmp_path / "RESULTS.md").read_text(encoding="utf-8")
+    assert "figures traced to the fact sheet: **95.0%** (19 of 20)" in page
     assert "## 12-month insolvency: the model ladder" in page and "★" in page
     assert "## When, not just if" in page and "## What each kind of evidence" in page
 
