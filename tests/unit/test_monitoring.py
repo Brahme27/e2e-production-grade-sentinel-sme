@@ -75,7 +75,12 @@ def test_backtest_reports_matured_landmarks_and_alerts(trained: Settings) -> Non
         .otherwise(pl.col("y_12m"))
         .alias("y_12m")
     )
-    assert backtest.backtest(degraded, bundle, date(2026, 10, 1))["alerts"] == ["2024-05-01"]
+    assert backtest.backtest(degraded, bundle, date(2026, 10, 1))["alerts"]["gini"] == [
+        "2024-05-01"
+    ]
+    row = result["landmarks"]["2024-05-01"]
+    assert 0 <= row["failure_coverage"] <= 1 and row["calibration_ratio"] is not None
+    assert set(result["alerts"]) == {"gini", "calibration", "coverage"}
 
 
 def test_weekly_batch_scoring_posts_band_jumps(

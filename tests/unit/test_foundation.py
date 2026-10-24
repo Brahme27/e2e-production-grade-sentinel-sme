@@ -47,3 +47,14 @@ def test_api_ops_and_key(tmp_path: Path) -> None:
             c.get("/v1/model/card", headers={"X-API-Key": "k"}).json()["name"] == "sentinel-pd-12m"
         )
         assert "python_info" in c.get("/metrics").text
+
+
+def test_database_url_from_rds_managed_secret() -> None:
+    settings = Settings(
+        db_host="db.internal", db_credentials='{"username": "sentinel", "password": "p@ss/word"}'
+    )
+    assert (
+        settings.database_url
+        == "postgresql+psycopg://sentinel:p%40ss%2Fword@db.internal:5432/sentinel"
+    )
+    assert Settings(db_host="db.internal").database_url.startswith("sqlite:///")  # secret missing

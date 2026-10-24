@@ -84,10 +84,12 @@ export default function ModelPage() {
         {data.backtest && (
           <Card title="Backtest by landmark">
             <Table
-              headers={["Landmark", "Gini", "Predicted rate", "Observed rate"]}
-              rows={Object.entries(data.backtest.landmarks).map(([k, v]) => [k, num(v.gini, 3), pct(v.predicted_rate, 2), pct(v.observed_rate, 2)])}
+              headers={["Landmark", "Gini", "Predicted rate", "Observed rate", "Failures flagged"]}
+              rows={Object.entries(data.backtest.landmarks).map(([k, v]) => [k, num(v.gini, 3), pct(v.predicted_rate, 2), pct(v.observed_rate, 2), pct(v.failure_coverage, 0)])}
             />
-            {data.backtest.alerts.length > 0 && <ErrorBox message={`Gini fell more than 5 points below validation at ${data.backtest.alerts.join(", ")}`} />}
+            {data.backtest.alerts.gini.length > 0 && <ErrorBox message={`Gini fell more than 5 points below validation at ${data.backtest.alerts.gini.join(", ")}`} />}
+            {data.backtest.alerts.calibration.length > 0 && <ErrorBox message={`Calibration drifted at ${data.backtest.alerts.calibration.join(", ")}: recalibrate`} />}
+            {data.backtest.alerts.coverage.length > 0 && <ErrorBox message={`Fewer than 85% of failures were banded watch or worse at ${data.backtest.alerts.coverage.join(", ")}`} />}
           </Card>
         )}
         {data.drift && (

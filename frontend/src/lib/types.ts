@@ -91,5 +91,9 @@ export interface ModelReport {
   ablations?: Record<string, { auc: number; capture_top10: number }>;
   survival?: { horizons: Record<string, { auc_cox: number; auc_boosted: number; observed_incidence: number; predicted_cif: number; predicted_single_risk: number }> };
   drift?: { alerts: string[]; watch: string[]; psi: Record<string, { psi: number; status: string }> };
-  backtest?: { validation_gini: number | null; landmarks: Record<string, { auc: number; gini: number; predicted_rate: number; observed_rate: number; events: number }>; alerts: string[] };
+  backtest?: {
+    validation_gini: number | null;
+    landmarks: Record<string, { auc: number; gini: number; predicted_rate: number; observed_rate: number; calibration_ratio: number | null; failure_coverage: number; events: number }>;
+    alerts: { gini: string[]; calibration: string[]; coverage: string[] };
+  };
 }
