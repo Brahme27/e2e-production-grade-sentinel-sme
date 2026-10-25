@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -44,6 +45,18 @@ class Response:
 
     def json(self) -> object:
         return json.loads(self.content)
+
+
+def _write_durably(path: Path, content: bytes) -> None:
+    """Write via a temp file, flushed to disk before the rename. Rename alone is atomic, but
+    after a sudden reboot it can survive while the data does not (an empty file)."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".tmp")
+    with tmp.open("wb") as handle:
+        handle.write(content)
+        handle.flush()
+        os.fsync(handle.fileno())
+    tmp.replace(path)
 
 
 class PoliteClient:
@@ -125,14 +138,12 @@ class PoliteClient:
 
     def get(self, url: str, *, use_cache: bool = True) -> Response:
         path = self._cache_path(url)
-        if use_cache and path.exists():
+        # an empty entry is a write that a power cut or reboot interrupted: fetch it again
+        if use_cache and path.exists() and path.stat().st_size > 0:
             return Response(url, HTTP_OK, path.read_bytes(), from_cache=True)
         self._check(url)
         response = self._request(url, {})
-        path.parent.mkdir(parents=True, exist_ok=True)
-        tmp = path.with_suffix(".tmp")  # atomic: a crash (e.g. disk full) never leaves half a file
-        tmp.write_bytes(response.content)
-        tmp.replace(path)
+        _write_durably(path, response.content)
         return Response(url, response.status_code, response.content, from_cache=False)
 
     def _request(self, url: str, headers: dict[str, str]) -> httpx.Response:

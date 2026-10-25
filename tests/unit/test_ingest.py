@@ -69,6 +69,11 @@ def test_crawl_delay_from_robots_is_honoured(tmp_path: Path) -> None:
     assert client.get("https://gazette.example/a").from_cache
     with pytest.raises(FetchError, match="robots"):
         client.get("https://gazette.example/private/x")
+    # a reboot can leave an empty cache entry: it must be fetched again, not served
+    client._cache_path("https://gazette.example/a").write_bytes(b"")
+    again = client.get("https://gazette.example/a")
+    assert not again.from_cache and again.content == b"ok"
+    assert client._cache_path("https://gazette.example/a").read_bytes() == b"ok"
 
 
 def test_host_delay_override_and_retries(tmp_path: Path) -> None:
