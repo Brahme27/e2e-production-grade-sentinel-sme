@@ -78,19 +78,59 @@ def parse_entry(entry: dict[str, Any], category: str, kind: str) -> dict[str, An
     }
 
 
+class BadPageError(ValueError):
+    """A results page came back empty or not JSON."""
+
+
+def split_window(window: tuple[date, date]) -> list[tuple[date, date]]:
+    """Two halves of a date window (one-day windows cannot be split)."""
+    first, last = window
+    if first >= last:
+        return []
+    middle = date.fromordinal((first.toordinal() + last.toordinal()) // 2)
+    return [(first, middle), (date.fromordinal(middle.toordinal() + 1), last)]
+
+
+def _harvest_window(
+    client: PoliteClient, gazette: Gazette, category: str, kind: str, window: tuple[date, date]
+) -> tuple[list[dict[str, Any]], int]:
+    rows: list[dict[str, Any]] = []
+    page, pages, total = 1, 1, 0
+    while page <= pages:
+        url = page_url(gazette, category, window, page)
+        try:
+            data: Any = client.get(url).json()
+        except ValueError as exc:
+            raise BadPageError(url) from exc
+        total = int(data.get("f:total", 0))
+        pages = max(1, -(-total // gazette.page_size))
+        entries = data.get("entry") or []
+        entries = entries if isinstance(entries, list) else [entries]
+        rows.extend(parse_entry(e, category, kind) for e in entries)
+        page += 1
+    return rows, total
+
+
 def harvest(client: PoliteClient, gazette: Gazette) -> list[dict[str, Any]]:
+    """Every notice, month by month. A page the CDN serves empty (seen in production: a
+    cached zero-byte 200) is worked around by re-asking for the window in two halves,
+    whose URLs differ and so miss the bad cached copy; the half-window rows replace the
+    whole window's, so nothing is counted twice."""
     rows: list[dict[str, Any]] = []
     for category, meta in gazette.categories.items():
-        for window in month_windows(gazette.start, gazette.end):
-            page, pages = 1, 1
-            while page <= pages:
-                data: Any = client.get(page_url(gazette, category, window, page)).json()
-                total = int(data.get("f:total", 0))
-                pages = max(1, -(-total // gazette.page_size))
-                entries = data.get("entry") or []
-                entries = entries if isinstance(entries, list) else [entries]
-                rows.extend(parse_entry(e, category, meta.kind) for e in entries)
-                page += 1
+        pending = month_windows(gazette.start, gazette.end)
+        while pending:
+            window = pending.pop(0)
+            try:
+                found, total = _harvest_window(client, gazette, category, meta.kind, window)
+            except BadPageError as exc:
+                halves = split_window(window)
+                log.warning("gazette_bad_page", url=str(exc), retry_as=len(halves))
+                if not halves:
+                    raise
+                pending[:0] = halves
+                continue
+            rows.extend(found)
             log.info("gazette_window", category=meta.kind, month=str(window[0])[:7], total=total)
     return rows
 

@@ -243,6 +243,47 @@ def test_gazette_harvest_pages_through_results(tmp_path: Path) -> None:
     assert len(rows) == 3 and {r["kind"] for r in rows} == {"cvl"}
 
 
+def test_gazette_harvest_splits_a_window_around_an_empty_page(tmp_path: Path) -> None:
+    sources = load_sources(PROJECT_ROOT / "configs" / "sources.yaml")
+    config = sources.gazette.model_copy(
+        update={
+            "start": date(2026, 3, 1),
+            "end": date(2026, 3, 31),
+            "page_size": 1,
+            "categories": {"G405010402": sources.gazette.categories["G405010402"]},
+        }
+    )
+    notices = {date(2026, 3, 5): 1, date(2026, 3, 20): 2}  # day published -> notice id
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/robots.txt":
+            return httpx.Response(404)
+        first = date.fromisoformat(request.url.params["start-publish-date"])
+        last = date.fromisoformat(request.url.params["end-publish-date"])
+        page = int(request.url.params["results-page"])
+        if (first, last, page) == (date(2026, 3, 1), date(2026, 3, 31), 2):
+            return httpx.Response(200, content=b"")  # what CloudFront served for real
+        inside = sorted((d, i) for d, i in notices.items() if first <= d <= last)
+        entry = [
+            {
+                "id": f"https://x/notice/{i}",
+                "published": f"{d.isoformat()}T09:00:00",
+                "title": "CO",
+                "content": f"Company Number: 0000000{i}",
+            }
+            for d, i in inside[page - 1 : page]
+        ]
+        return httpx.Response(200, json={"f:total": str(len(inside)), "entry": entry})
+
+    rows = gazette.harvest(client_for(tmp_path, handler), config)
+    assert sorted(r["notice_id"] for r in rows) == [1, 2]  # no loss, no double count
+    assert gazette.split_window((date(2026, 3, 1), date(2026, 3, 31))) == [
+        (date(2026, 3, 1), date(2026, 3, 16)),
+        (date(2026, 3, 17), date(2026, 3, 31)),
+    ]
+    assert gazette.split_window((date(2026, 3, 1), date(2026, 3, 1))) == []
+
+
 # ---------------------------------------------------------------- accounts index
 def test_accounts_index_parses_filenames(tmp_path: Path) -> None:
     month = date(2024, 1, 1)
