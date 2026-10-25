@@ -1,0 +1,13 @@
+{
+ "measured": "2026-10-25",
+ "setup": "docker compose on a 16-thread Windows laptop (Docker Desktop); one API container, one uvicorn worker, mem_limit 1.5 GB; `python -m sentinel.loadgen`, random active companies (seed 7)",
+ "note": "cold = first score of a company (its latest accounts fetched live from Companies House and parsed); warm = rescore with fresh=true (document cached on disk, model re-run)",
+ "concurrency_1": {
+  "cold": {"requests": 60, "ok": 60, "rps": 7.3, "p50_ms": 102.2, "p95_ms": 179.7},
+  "warm": {"requests": 60, "ok": 60, "rps": 12.3, "p50_ms": 78.7, "p95_ms": 109.9}
+ },
+ "concurrency_8": {
+  "cold": {"requests": 200, "ok": 200, "rps": 8.6, "p50_ms": 753.5, "p95_ms": 3468.9},
+  "warm": {"requests": 200, "ok": 200, "rps": 18.4, "p50_ms": 430.6, "p95_ms": 545.7}
+ }
+}
