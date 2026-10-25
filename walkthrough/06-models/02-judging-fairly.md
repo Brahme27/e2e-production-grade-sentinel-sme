@@ -7,7 +7,7 @@ The rules for marking the exam, fixed before anyone saw the answers.
 
 | Split | Landmarks | Used for |
 |---|---|---|
-| train | 2020-05, 2021-02, 2021-10, 2022-03, 2022-10 | fitting the models |
+| train | 2021-10, 2022-03, 2022-10 | fitting the models |
 | valid | 2023-08 | tuning, choosing the champion, calibration, conformal thresholds |
 | test | 2024-05, 2025-03 | the final mark, looked at once |
 

@@ -4,17 +4,32 @@
 
 ## What it is
 A **landmark** is a date on which we "stand" and look at every active company, using only
-what was known that day, then watch what happens over the next two years. We use the eight
-register-snapshot dates from May 2020 to March 2025:
+what was known that day, then watch what happens over the next two years. We use the six
+register-snapshot dates from October 2021 to March 2025:
 
 | Use | Landmarks | Why |
 |---|---|---|
-| Train | 2020-05, 2021-02, 2021-10, 2022-03, 2022-10 | learn the patterns |
+| Train | 2021-10, 2022-03, 2022-10 | learn the patterns |
 | Validate | 2023-08 | choose the model, calibrate, set band thresholds |
 | Test | 2024-05, 2025-03 | judge it on years it has never seen (**out of time**) |
 
 Splitting by *time*, not at random, is how the model will be used: trained on the past,
 scoring the future.
+
+### Two landmarks we dropped, and why
+May 2020 and February 2021 were landmarks in the first build. Then the drift monitor
+(phase 11) flagged two features, and both were data artefacts rather than real drift:
+- **Filing history.** The accounts index only goes back to May 2018. At the May 2020
+  landmark a company could show at most 2 years of filings, so it looked like a firm that
+  rarely files or is rarely late. Every filing feature now looks back exactly 3 years, at
+  every landmark and when serving live. The first landmark that can see 3 full years is
+  October 2021.
+- **Accounts type.** Companies House's older files left "micro entity" blank. 1.2 million
+  blanks in 2020 became 1.36 million "MICRO ENTITY" from late 2021. Blank is now read as
+  micro entity.
+
+**Analogy:** comparing this year's exam marks with a year when half the papers were lost.
+The "drop" in marks is the missing papers, not the students.
 
 ## The one rule: available_from ≤ t0
 Every piece of data carries the date the outside world could first have known it:

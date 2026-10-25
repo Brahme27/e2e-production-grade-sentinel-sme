@@ -10,8 +10,8 @@ file online, but the **Internet Archive** saved earlier ones byte-for-byte. We u
 
 | Snapshot | Companies | Role |
 |---|---|---|
-| 2020-05-01 | 4,537,824 | landmark (train) |
-| 2021-02-01 | 4,842,242 | landmark (train) |
+| 2020-05-01 | 4,537,824 | exits and register changes only (too little filing history: see phase 04) |
+| 2021-02-01 | 4,842,242 | exits and register changes only (same reason) |
 | 2021-10-01 | 4,984,361 | landmark (train) |
 | 2022-03-01 | 5,039,254 | landmark (train) |
 | 2022-10-12 | 5,166,124 | landmark (train) |
