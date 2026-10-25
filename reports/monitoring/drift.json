@@ -1,0 +1,223 @@
+{
+ "features": 53,
+ "alerts": [],
+ "watch": [
+  "last_period_days",
+  "days_since_accounts_made_up"
+ ],
+ "psi": {
+  "last_period_days": {
+   "psi": 0.118,
+   "status": "watch"
+  },
+  "days_since_accounts_made_up": {
+   "psi": 0.1099,
+   "status": "watch"
+  },
+  "max_lag_days_3y": {
+   "psi": 0.0991,
+   "status": "stable"
+  },
+  "mean_lag_days_last3": {
+   "psi": 0.0937,
+   "status": "stable"
+  },
+  "last_lag_days": {
+   "psi": 0.0822,
+   "status": "stable"
+  },
+  "late_filings_3y": {
+   "psi": 0.0734,
+   "status": "stable"
+  },
+  "days_since_last_filing": {
+   "psi": 0.0623,
+   "status": "stable"
+  },
+  "last_days_late": {
+   "psi": 0.039,
+   "status": "stable"
+  },
+  "last_doc_bytes": {
+   "psi": 0.0307,
+   "status": "stable"
+  },
+  "asset_growth": {
+   "psi": 0.0304,
+   "status": "stable"
+  },
+  "fields_reported": {
+   "psi": 0.027,
+   "status": "stable"
+  },
+  "postcode_area": {
+   "psi": 0.0251,
+   "status": "stable"
+  },
+  "cash_change_pct": {
+   "psi": 0.0204,
+   "status": "stable"
+  },
+  "charges_added": {
+   "psi": 0.0161,
+   "status": "stable"
+  },
+  "office_moved": {
+   "psi": 0.0161,
+   "status": "stable"
+  },
+  "year_end_changed": {
+   "psi": 0.0161,
+   "status": "stable"
+  },
+  "sic_section": {
+   "psi": 0.013,
+   "status": "stable"
+  },
+  "log_total_assets": {
+   "psi": 0.0125,
+   "status": "stable"
+  },
+  "age_years": {
+   "psi": 0.0107,
+   "status": "stable"
+  },
+  "retained_earnings_to_assets": {
+   "psi": 0.0106,
+   "status": "stable"
+  },
+  "current_ratio": {
+   "psi": 0.0094,
+   "status": "stable"
+  },
+  "net_worth_to_assets": {
+   "psi": 0.0087,
+   "status": "stable"
+  },
+  "cash_ratio": {
+   "psi": 0.0084,
+   "status": "stable"
+  },
+  "filings_3y": {
+   "psi": 0.008,
+   "status": "stable"
+  },
+  "short_debt_to_assets": {
+   "psi": 0.0077,
+   "status": "stable"
+  },
+  "working_capital_to_assets": {
+   "psi": 0.0075,
+   "status": "stable"
+  },
+  "cash_to_assets": {
+   "psi": 0.0072,
+   "status": "stable"
+  },
+  "net_worth_change_pct": {
+   "psi": 0.0066,
+   "status": "stable"
+  },
+  "employees": {
+   "psi": 0.0052,
+   "status": "stable"
+  },
+  "accounts_category": {
+   "psi": 0.0044,
+   "status": "stable"
+  },
+  "short_debt_change_pct": {
+   "psi": 0.003,
+   "status": "stable"
+  },
+  "reports_turnover": {
+   "psi": 0.0024,
+   "status": "stable"
+  },
+  "days_since_petition": {
+   "psi": 0.0015,
+   "status": "stable"
+  },
+  "last_filing_late": {
+   "psi": 0.0004,
+   "status": "stable"
+  },
+  "last_is_ixbrl": {
+   "psi": 0.0004,
+   "status": "stable"
+  },
+  "irregular_period": {
+   "psi": 0.0004,
+   "status": "stable"
+  },
+  "charges_total": {
+   "psi": 0.0001,
+   "status": "stable"
+  },
+  "charges_outstanding": {
+   "psi": 0.0001,
+   "status": "stable"
+  },
+  "negative_net_worth": {
+   "psi": 0.0001,
+   "status": "stable"
+  },
+  "turned_negative": {
+   "psi": 0.0001,
+   "status": "stable"
+  },
+  "accounts_overdue": {
+   "psi": 0.0,
+   "status": "stable"
+  },
+  "accounts_overdue_days": {
+   "psi": 0.0,
+   "status": "stable"
+  },
+  "confirmation_overdue": {
+   "psi": 0.0,
+   "status": "stable"
+  },
+  "confirmation_overdue_days": {
+   "psi": 0.0,
+   "status": "stable"
+  },
+  "never_filed_accounts": {
+   "psi": 0.0,
+   "status": "stable"
+  },
+  "charges_satisfied": {
+   "psi": 0.0,
+   "status": "stable"
+  },
+  "strike_off_proposed": {
+   "psi": 0.0,
+   "status": "stable"
+  },
+  "name_changed_12m": {
+   "psi": 0.0,
+   "status": "stable"
+  },
+  "has_electronic_accounts": {
+   "psi": 0.0,
+   "status": "stable"
+  },
+  "petitions_ever": {
+   "psi": 0.0,
+   "status": "stable"
+  },
+  "petitions_12m": {
+   "psi": 0.0,
+   "status": "stable"
+  },
+  "petitions_dismissed_12m": {
+   "psi": 0.0,
+   "status": "stable"
+  },
+  "has_financials": {
+   "psi": 0.0,
+   "status": "stable"
+  }
+ },
+ "html_skipped": []
+}

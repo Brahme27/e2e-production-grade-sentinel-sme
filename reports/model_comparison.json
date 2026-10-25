@@ -1,0 +1,488 @@
+{
+ "dataset": {
+  "rows": 176694,
+  "landmarks": [
+   "2021-10-01",
+   "2022-03-01",
+   "2022-10-12",
+   "2023-08-01",
+   "2024-05-01",
+   "2025-03-01"
+  ],
+  "by_split": {
+   "train": {
+    "rows": 89863,
+    "events_12m": 18107,
+    "base_rate": 0.00525
+   },
+   "valid": {
+    "rows": 29904,
+    "events_12m": 6740,
+    "base_rate": 0.0055
+   },
+   "test": {
+    "rows": 56927,
+    "events_12m": 12703,
+    "base_rate": 0.00498
+   }
+  },
+  "features": 53
+ },
+ "models": {
+  "B0_rules": {
+   "valid": {
+    "auc": 0.6548,
+    "pr_auc": 0.0115,
+    "ks": 0.3081,
+    "capture_top10": 0.305,
+    "capture_top5": 0.1837,
+    "base_rate": 0.0055
+   },
+   "test": {
+    "auc": 0.6453,
+    "pr_auc": 0.0094,
+    "ks": 0.2906,
+    "capture_top10": 0.2688,
+    "capture_top5": 0.1419,
+    "base_rate": 0.00498,
+    "ece": 0.00131,
+    "brier": 0.004942,
+    "mean_pd": 0.00559
+   },
+   "seconds": 0.1
+  },
+  "B1_taffler_style": {
+   "valid": {
+    "auc": 0.7149,
+    "pr_auc": 0.0133,
+    "ks": 0.3389,
+    "capture_top10": 0.3221,
+    "capture_top5": 0.1942,
+    "base_rate": 0.0055
+   },
+   "test": {
+    "auc": 0.7022,
+    "pr_auc": 0.0117,
+    "ks": 0.3123,
+    "capture_top10": 0.3168,
+    "capture_top5": 0.2085,
+    "base_rate": 0.00498,
+    "ece": 0.00043,
+    "brier": 0.004937,
+    "mean_pd": 0.00513
+   },
+   "seconds": 0.2
+  },
+  "M1_logistic": {
+   "valid": {
+    "auc": 0.8112,
+    "pr_auc": 0.0416,
+    "ks": 0.4666,
+    "capture_top10": 0.4736,
+    "capture_top5": 0.3153,
+    "base_rate": 0.0055
+   },
+   "test": {
+    "auc": 0.7985,
+    "pr_auc": 0.0356,
+    "ks": 0.4466,
+    "capture_top10": 0.4446,
+    "capture_top5": 0.2796,
+    "base_rate": 0.00498,
+    "ece": 0.00062,
+    "brier": 0.004899,
+    "mean_pd": 0.00535
+   },
+   "seconds": 2.7
+  },
+  "M2_ebm": {
+   "valid": {
+    "auc": 0.8449,
+    "pr_auc": 0.0537,
+    "ks": 0.5423,
+    "capture_top10": 0.5448,
+    "capture_top5": 0.369,
+    "base_rate": 0.0055
+   },
+   "test": {
+    "auc": 0.8337,
+    "pr_auc": 0.0487,
+    "ks": 0.522,
+    "capture_top10": 0.522,
+    "capture_top5": 0.3505,
+    "base_rate": 0.00498,
+    "ece": 0.00048,
+    "brier": 0.004849,
+    "mean_pd": 0.00529
+   },
+   "seconds": 32.9
+  },
+  "M3_lightgbm": {
+   "valid": {
+    "auc": 0.8526,
+    "pr_auc": 0.0536,
+    "ks": 0.5524,
+    "capture_top10": 0.55,
+    "capture_top5": 0.3691,
+    "base_rate": 0.0055
+   },
+   "test": {
+    "auc": 0.842,
+    "pr_auc": 0.0511,
+    "ks": 0.5352,
+    "capture_top10": 0.5268,
+    "capture_top5": 0.3625,
+    "base_rate": 0.00498,
+    "ece": 0.00047,
+    "brier": 0.004844,
+    "mean_pd": 0.00524
+   },
+   "seconds": 163.6
+  }
+ },
+ "champion": "M3_lightgbm",
+ "conformal": {
+  "failure_coverage": 0.8908131937337637,
+  "survivor_high_rate": 0.1002550108589464,
+  "by_sector": {
+   "A": {
+    "failure_coverage": 0.7704918032786885,
+    "survivor_high_rate": 0.040497353440527316
+   },
+   "C": {
+    "failure_coverage": 0.9068627450980392,
+    "survivor_high_rate": 0.11164033855326731
+   },
+   "D": {
+    "failure_coverage": 0.9761904761904762,
+    "survivor_high_rate": 0.16274326506331266
+   },
+   "E": {
+    "failure_coverage": 0.975609756097561,
+    "survivor_high_rate": 0.10214581503325386
+   },
+   "F": {
+    "failure_coverage": 0.8771521637971149,
+    "survivor_high_rate": 0.09220122721805198
+   },
+   "G": {
+    "failure_coverage": 0.8902868646200301,
+    "survivor_high_rate": 0.1056351419029484
+   },
+   "H": {
+    "failure_coverage": 0.8959390862944162,
+    "survivor_high_rate": 0.10118484946584655
+   },
+   "I": {
+    "failure_coverage": 0.8754171301446051,
+    "survivor_high_rate": 0.10928427494589149
+   },
+   "J": {
+    "failure_coverage": 0.9376623376623376,
+    "survivor_high_rate": 0.09449735642994768
+   },
+   "K": {
+    "failure_coverage": 0.9124579124579124,
+    "survivor_high_rate": 0.1301991003084364
+   },
+   "L": {
+    "failure_coverage": 0.9053398058252428,
+    "survivor_high_rate": 0.10836798825809608
+   },
+   "M": {
+    "failure_coverage": 0.8985374771480804,
+    "survivor_high_rate": 0.09144990439190215
+   },
+   "N": {
+    "failure_coverage": 0.8863813229571984,
+    "survivor_high_rate": 0.1192874241385818
+   },
+   "P": {
+    "failure_coverage": 0.918918918918919,
+    "survivor_high_rate": 0.07557608120459902
+   },
+   "Q": {
+    "failure_coverage": 0.8736462093862816,
+    "survivor_high_rate": 0.09739135398432149
+   },
+   "R": {
+    "failure_coverage": 0.9146341463414634,
+    "survivor_high_rate": 0.10925859527508865
+   },
+   "S": {
+    "failure_coverage": 0.8517110266159695,
+    "survivor_high_rate": 0.09262424931308232
+   },
+   "dormant": {
+    "failure_coverage": 0.9489795918367347,
+    "survivor_high_rate": 0.08722627128537834
+   }
+  }
+ },
+ "calibration_test": [
+  {
+   "bin": 0,
+   "predicted": 0.00013937267447561695,
+   "observed": 0.0002000329466029699,
+   "weight": 1019832.0
+  },
+  {
+   "bin": 1,
+   "predicted": 0.0003338456359747676,
+   "observed": 0.0003647058823529412,
+   "weight": 1020000.0
+  },
+  {
+   "bin": 2,
+   "predicted": 0.0005290627131577113,
+   "observed": 0.000595903165735568,
+   "weight": 1020300.0
+  },
+  {
+   "bin": 3,
+   "predicted": 0.0008315108887558162,
+   "observed": 0.0009334285064359503,
+   "weight": 1019896.0
+  },
+  {
+   "bin": 4,
+   "predicted": 0.0012021331991701983,
+   "observed": 0.0015798717285286415,
+   "weight": 1020336.0
+  },
+  {
+   "bin": 5,
+   "predicted": 0.0020031639958255306,
+   "observed": 0.0019491801285596068,
+   "weight": 1019916.0
+  },
+  {
+   "bin": 6,
+   "predicted": 0.0030219865891829164,
+   "observed": 0.003117231427966467,
+   "weight": 1020136.0
+  },
+  {
+   "bin": 7,
+   "predicted": 0.005109008580026549,
+   "observed": 0.005030839871856705,
+   "weight": 1020108.0
+  },
+  {
+   "bin": 8,
+   "predicted": 0.009550489233853625,
+   "observed": 0.009863456208371393,
+   "weight": 1020332.0
+  },
+  {
+   "bin": 9,
+   "predicted": 0.029687168799162236,
+   "observed": 0.02617359662468435,
+   "weight": 1020112.0
+  }
+ ],
+ "segments": {
+  "accounts_category": {
+   "audit exemption subsidiary": {
+    "auc": 0.609,
+    "events": 79
+   },
+   "dormant": {
+    "auc": 0.8029,
+    "events": 413
+   },
+   "full": {
+    "auc": 0.6993,
+    "events": 270
+   },
+   "group": {
+    "auc": 0.7532,
+    "events": 86
+   },
+   "micro entity": {
+    "auc": 0.8101,
+    "events": 4711
+   },
+   "no accounts filed": {
+    "auc": 0.8072,
+    "events": 806
+   },
+   "small": {
+    "auc": 0.7364,
+    "events": 225
+   },
+   "total exemption full": {
+    "auc": 0.8202,
+    "events": 5281
+   },
+   "unaudited abridged": {
+    "auc": 0.8135,
+    "events": 811
+   }
+  },
+  "sic_section": {
+   "A": {
+    "auc": 0.8116,
+    "events": 61
+   },
+   "C": {
+    "auc": 0.8295,
+    "events": 1020
+   },
+   "D": {
+    "auc": 0.7526,
+    "events": 42
+   },
+   "E": {
+    "auc": 0.7897,
+    "events": 82
+   },
+   "F": {
+    "auc": 0.8039,
+    "events": 2149
+   },
+   "G": {
+    "auc": 0.8498,
+    "events": 1987
+   },
+   "H": {
+    "auc": 0.8239,
+    "events": 394
+   },
+   "I": {
+    "auc": 0.7685,
+    "events": 1798
+   },
+   "J": {
+    "auc": 0.8369,
+    "events": 770
+   },
+   "K": {
+    "auc": 0.8035,
+    "events": 297
+   },
+   "L": {
+    "auc": 0.8199,
+    "events": 412
+   },
+   "M": {
+    "auc": 0.8281,
+    "events": 1094
+   },
+   "N": {
+    "auc": 0.8096,
+    "events": 1285
+   },
+   "P": {
+    "auc": 0.8542,
+    "events": 111
+   },
+   "Q": {
+    "auc": 0.8215,
+    "events": 277
+   },
+   "R": {
+    "auc": 0.8417,
+    "events": 246
+   },
+   "S": {
+    "auc": 0.8192,
+    "events": 526
+   },
+   "dormant": {
+    "auc": 0.8498,
+    "events": 98
+   }
+  },
+  "t0": {
+   "2024-05-01": {
+    "auc": 0.8392,
+    "events": 6467
+   },
+   "2025-03-01": {
+    "auc": 0.8443,
+    "events": 6236
+   }
+  }
+ },
+ "ablations": {
+  "financial_only": {
+   "auc": 0.7771,
+   "capture_top10": 0.4795
+  },
+  "filing_only": {
+   "auc": 0.7187,
+   "capture_top10": 0.3348
+  },
+  "register_only": {
+   "auc": 0.7828,
+   "capture_top10": 0.376
+  },
+  "register+filing": {
+   "auc": 0.7955,
+   "capture_top10": 0.3962
+  },
+  "all_but_gazette": {
+   "auc": 0.8373,
+   "capture_top10": 0.5074
+  },
+  "all": {
+   "auc": 0.842,
+   "capture_top10": 0.5268
+  },
+  "all+macro": {
+   "auc": 0.8436,
+   "capture_top10": 0.5288
+  }
+ },
+ "survival": {
+  "horizons": {
+   "182d": {
+    "auc_cox": 0.7557,
+    "auc_boosted": 0.8175,
+    "observed_incidence": 0.00273,
+    "predicted_cif": 0.00265,
+    "predicted_single_risk": 0.00273
+   },
+   "365d": {
+    "auc_cox": 0.752,
+    "auc_boosted": 0.8045,
+    "observed_incidence": 0.00498,
+    "predicted_cif": 0.00523,
+    "predicted_single_risk": 0.00555
+   },
+   "548d": {
+    "auc_cox": 0.7407,
+    "auc_boosted": 0.7877,
+    "observed_incidence": 0.00759,
+    "predicted_cif": 0.00812,
+    "predicted_single_risk": 0.00894
+   },
+   "730d": {
+    "auc_cox": 0.7554,
+    "auc_boosted": 0.7917,
+    "observed_incidence": 0.00988,
+    "predicted_cif": 0.01086,
+    "predicted_single_risk": 0.01231
+   }
+  },
+  "hazard_ratios": {
+   "log_total_assets": 1.375,
+   "petitions_12m": 1.358,
+   "negative_net_worth": 1.21,
+   "late_filings_3y": 1.146,
+   "last_days_late": 1.128,
+   "accounts_overdue_days": 1.121,
+   "days_since_last_filing": 1.082,
+   "has_financials": 1.077,
+   "strike_off_proposed": 1.068,
+   "has_electronic_accounts": 1.047
+  },
+  "seconds": 655.8
+ },
+ "promotion": {
+  "promoted": true,
+  "reason": "passes the calibration and AUC gates",
+  "bundle_written": true
+ }
+}
