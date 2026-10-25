@@ -272,7 +272,7 @@ def gold(settings: Settings) -> Path:
         "gold", rows=frame.height, columns=frame.width, summary=summary.sort("split").to_dicts()
     )
     (settings.gold_dir / "summary.json").write_text(
-        json.dumps(summary.to_dicts(), default=str, indent=1)
+        json.dumps(summary.to_dicts(), default=str, indent=1) + "\n"
     )
     return out
 

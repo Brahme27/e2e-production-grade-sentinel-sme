@@ -79,7 +79,7 @@ def run(settings: Settings, follow_up_end: date = date(2026, 10, 1)) -> dict[str
     result = backtest(frame, bundle, follow_up_end)
     out = settings.reports_dir / "monitoring"
     out.mkdir(parents=True, exist_ok=True)
-    (out / "backtest.json").write_text(json.dumps(result, indent=1), encoding="utf-8")
+    (out / "backtest.json").write_text(json.dumps(result, indent=1) + "\n", encoding="utf-8")
     log.info("backtest", alerts=result["alerts"], validation_gini=result["validation_gini"])
     return result
 

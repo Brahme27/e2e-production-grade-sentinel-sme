@@ -309,7 +309,7 @@ def run(settings: Settings, trials: int = 30, skip: tuple[str, ...] = ()) -> dic
     reports = settings.reports_dir
     reports.mkdir(exist_ok=True)
     (reports / "model_comparison.json").write_text(
-        json.dumps(report, indent=1, default=str), encoding="utf-8"
+        json.dumps(report, indent=1, default=str) + "\n", encoding="utf-8"
     )
     _log_mlflow(settings, report, bundle_path)
     log.info("champion", name=champion, promoted=promote, reason=reason)

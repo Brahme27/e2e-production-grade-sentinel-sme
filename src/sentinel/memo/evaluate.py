@@ -72,7 +72,7 @@ def run(
     report = summarise(results) | {"prompt_version": PROMPT_VERSION, "seed": seed}
     settings.reports_dir.mkdir(parents=True, exist_ok=True)
     (settings.reports_dir / "memo_eval.json").write_text(
-        json.dumps(report, indent=1), encoding="utf-8"
+        json.dumps(report, indent=1) + "\n", encoding="utf-8"
     )
     return report
 
