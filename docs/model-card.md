@@ -34,7 +34,7 @@ forced to be equal. The PD is the decision number; the curve shows timing.
 ## Out of scope
 - **Consumer credit**, sole traders and partnerships: not in the training population.
 - **Large corporates and groups.** Their accounts are usually full, often too large or not
-  machine-readable, and the model ranks them least well (AUC 0.70 for full accounts).
+  machine-readable, and the model ranks them least well (AUC 0.71 for full accounts).
 - **The sole basis for a lending or credit-limit decision.** Every output supports a human
   decision; the memo says so on every page.
 - **Pricing or provisioning without recalibration** to the user's own book. PDs are
@@ -61,12 +61,12 @@ forced to be equal. The PD is the decision number; the curve shows timing.
 ## Performance (out-of-time test, 2024–2025; population 12-month insolvency rate 0.50%)
 | Metric | Value |
 |---|---|
-| AUC | 0.843 (Gini 0.685) |
-| Share of 12-month insolvencies in the riskiest 10% / 5% | 52.8% / 36.2% |
-| KS | 0.534 |
-| PR-AUC | 0.051 (ten times the base rate) |
-| Calibration error (ECE) | 0.0004; mean predicted 0.52% against 0.50% observed |
-| Failures banded watch or worse | 89.3% (target ≥ 90%) |
+| AUC | 0.843 (Gini 0.686) |
+| Share of 12-month insolvencies in the riskiest 10% / 5% | 52.6% / 35.7% |
+| KS | 0.538 |
+| PR-AUC | 0.052 (ten times the base rate) |
+| Calibration error (ECE) | 0.0005; mean predicted 0.53% against 0.50% observed |
+| Failures banded watch or worse | 88.7% (target ≥ 90%) |
 | Survivors banded high or critical | 10.3% (design ≤ ~10%) |
 | Curve AUC at 6 / 12 / 18 / 24 months | 0.749 / 0.748 / 0.734 / 0.747 (Cox); a boosted rival reaches 0.78–0.81 |
 | Predicted against observed insolvency by 24 months | 1.10% vs 0.99% (ignoring solvent exits would say 1.25%) |
@@ -74,17 +74,17 @@ forced to be equal. The PD is the decision number; the curve shows timing.
 ### By segment (test AUC)
 | Segment | AUC | Failures |
 |---|---|---|
-| Micro-entity accounts | 0.810 | 4,711 |
-| Total exemption full | 0.821 | 5,281 |
-| No accounts filed yet | 0.808 | 806 |
-| Small | 0.732 | 225 |
-| Full | 0.701 | 270 |
-| Audit-exempt subsidiary | 0.615 | 79 |
-| Sector range (18 SIC sections with ≥ 30 failures) | 0.763 (D, energy) to 0.855 (P, education) | |
+| Micro-entity accounts | 0.813 | 4,711 |
+| Total exemption full | 0.823 | 5,281 |
+| No accounts filed yet | 0.806 | 806 |
+| Small | 0.723 | 225 |
+| Full | 0.706 | 270 |
+| Audit-exempt subsidiary | 0.592 | 79 |
+| Sector range (18 SIC sections with ≥ 30 failures) | 0.711 (D, energy) to 0.853 (P, education) | |
 
-Band coverage by sector ranges from 70.5% (A, agriculture: 61 failures) to 100% (D,
-energy: 42 failures). 13 of 18 sections are within 4 points of the 90% target. The others
-are A and S (85.0%) below, and D, E and dormant companies (≥ 95%) above.
+Band coverage by sector ranges from 72.1% (A, agriculture: 61 failures) to 98.8% (E,
+water and waste). 12 of 18 sections are within 4 points of the 90% target. A, Q (health,
+84.1%) and S (other services, 84.0%) are below; D, E and dormant companies are above.
 
 ## Explanations
 Reasons are the model's own TreeSHAP contributions, filled into fixed sentence templates
@@ -93,17 +93,18 @@ model, not causes: "late filing raises the risk" is a pattern in the data, not p
 lateness causes insolvency.
 
 ## Credit memo
-On 25 randomly drawn active companies with prompt `memo-v2`, 24 memos were fully verified
-(23 on the first draft), and 344 of 346 figures (99.4%) were traced to the fact sheet. The
-remaining memo was returned flagged, with its unverifiable sentences highlighted. The
-checker compares magnitudes only: it does not verify "rose" against "fell".
+On 25 randomly drawn active companies with prompt `memo-v2`, all 25 memos were fully
+verified (24 on the first draft, 1 after one correction), and all 340 figures were traced to
+the fact sheet. Under prompt v1, 17 of 25 were verified. A memo the checker cannot verify is
+returned flagged, with its unverifiable sentences highlighted. The checker compares
+magnitudes only: it does not verify "rose" against "fell".
 
 ## Limitations
 1. **31% of companies (population-weighted; 21% of the sample) have no machine-readable
    balance sheet**: paper or PDF filings, oversized documents, or no accounts yet. The model falls back on filing and
    register behaviour, which is weaker for larger companies.
-2. **Coverage of the risk bands slipped to 89.3%** on test, against 90% designed, and to 70.5%
-   in agriculture. The guarantee assumes the future resembles the calibration year.
+2. **Coverage of the risk bands slipped to 88.7%** on test, against 90% designed, and to
+   72.1% in agriculture. The guarantee assumes the future resembles the calibration year.
 3. **Seven per cent of insolvency dates are estimated** as the midpoint between two register
    snapshots, up to 10 months apart. This blurs timing but not the 12-month label in most
    cases.

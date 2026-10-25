@@ -26,14 +26,14 @@ All numbers are produced by code (`uv run poe results` → **[docs/RESULTS.md](d
 | Metric | Sentinel (LightGBM, calibrated) | EBM (glass box) | Classic ratios | Analyst rule |
 |---|---|---|---|---|
 | 12-month AUC | **0.843** | 0.834 | 0.698 | 0.645 |
-| Insolvencies in the riskiest 10% | **52.8%** | 52.0% | 31.6% | 24.8% |
-| Calibration error (ECE) | **0.0004** | 0.0005 | 0.0005 | 0.0011 |
+| Insolvencies in the riskiest 10% | **52.6%** | 52.3% | 31.6% | 26.5% |
+| Calibration error (ECE) | **0.0005** | 0.0005 | 0.0006 | 0.0011 |
 
 | Other measures | |
 |---|---|
-| Risk bands: failures flagged *watch* or worse | 89.3% (target 90%) |
+| Risk bands: failures flagged *watch* or worse | 88.7% (target 90%) |
 | Insolvency by 24 months, predicted vs observed | 1.10% vs 0.99% (competing risks); single-risk method says 1.25% |
-| Credit memos fully verified / figures traced | 24 of 25 / 99.4% (prompt `memo-v2`) |
+| Credit memos fully verified / figures traced | 25 of 25 / 340 of 340 (prompt `memo-v2`) |
 | Scoring latency, warm (p95, one stream) | 110 ms; 180 ms for a first look-up that fetches accounts live |
 
 **Projected impact** (assumptions stated): for a trade-credit book of 10,000 SMEs, £40k
@@ -127,13 +127,13 @@ the real folder. The [runbook](docs/runbook.md) covers schedules, incidents and 
   and switch feature groups on and off.
 - **Monitoring as validation.** The drift monitor found two data artefacts in the first build
   (an old Companies House format and truncated filing history). Fixing them cost 0.002 AUC.
-  See the [validation report](docs/validation-report.md) for all 11 findings.
+  See the [validation report](docs/validation-report.md) for all 17 findings, including six from a final code review.
 
 ## Model card and limitations
 The **[model card](docs/model-card.md)** gives intended and out-of-scope uses and segment
 performance. In short: weak for large companies with full accounts (AUC 0.70) and for
-subsidiaries (0.62); 31% of companies have no machine-readable balance sheet; and risk bands
-cover 89.3% of failures against a 90% target. It supports, and never replaces, a credit
+subsidiaries (0.59); 31% of companies have no machine-readable balance sheet; and risk bands
+cover 88.7% of failures against a 90% target. It supports, and never replaces, a credit
 decision. The [monitoring plan](docs/monitoring-plan.md) lists thresholds and owners.
 
 ## Tech stack
