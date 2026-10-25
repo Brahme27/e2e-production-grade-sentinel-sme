@@ -43,7 +43,6 @@ GROUPS: dict[str, list[str]] = {
         "mean_lag_days_last3",
         "last_period_days",
         "irregular_period",
-        "filings_total",
         "filings_3y",
         "late_filings_3y",
         "max_lag_days_3y",

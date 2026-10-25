@@ -39,9 +39,9 @@ log = get_logger(__name__)
 
 FOLLOW_UP_END = date(2026, 10, 1)  # the latest register snapshot (ADR 0002)
 YEAR_DAYS = 365
-FILING_LOOKBACK_YEARS = 6  # older filings change no feature; dropping them keeps memory low
+FILING_LOOKBACK_YEARS = 4  # a superset of the 3-year feature window; keeps memory low
 SPLITS = {
-    "train": (date(2020, 1, 1), date(2022, 12, 31)),
+    "train": (date(2021, 1, 1), date(2022, 12, 31)),
     "valid": (date(2023, 1, 1), date(2023, 12, 31)),
     "test": (date(2024, 1, 1), date(2025, 12, 31)),
 }
@@ -132,7 +132,7 @@ def build_population(
                 gazette_features(notices.lazy().filter(keep), t0), on="company_number", how="left"
             )
             .with_columns(
-                pl.col("filings_total").is_not_null().alias("has_electronic_accounts"),
+                pl.col("filings_3y").is_not_null().alias("has_electronic_accounts"),
                 pl.col("petitions_ever").fill_null(0),
                 pl.col("petitions_12m").fill_null(0),
                 pl.col("petitions_dismissed_12m").fill_null(0),

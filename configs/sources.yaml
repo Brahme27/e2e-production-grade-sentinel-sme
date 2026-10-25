@@ -7,8 +7,11 @@ user_agent: "Sentinel-SME/0.1 (portfolio research project; polite crawler)"
 # `landmark: true` snapshots are observation points (t0) for modelling; the others only help
 # date when companies left the register (dissolution, the competing event).
 register_snapshots:
-  - {date: 2020-05-01, wayback: "20251123011721", landmark: true}
-  - {date: 2021-02-01, wayback: "20250413153146", landmark: true}
+  # 2020-05 and 2021-02 are not landmarks: the accounts index starts in 2018-05, so they
+  # cannot see the 3 years of filing history every feature window needs. They still date
+  # exits and supply the "previous snapshot" for register-change features.
+  - {date: 2020-05-01, wayback: "20251123011721", landmark: false}
+  - {date: 2021-02-01, wayback: "20250413153146", landmark: false}
   - {date: 2021-10-01, wayback: "20211028065909", landmark: true}
   - {date: 2022-03-01, wayback: "20220331164411", landmark: true}
   - {date: 2022-10-12, wayback: "20260116105357", landmark: true}

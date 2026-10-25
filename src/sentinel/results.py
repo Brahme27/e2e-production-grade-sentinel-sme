@@ -52,7 +52,8 @@ def render(
         "",
         "## Data",
         "",
-        f"- **{report['dataset']['rows']:,} sampled company-dates** across 8 landmarks, "
+        f"- **{report['dataset']['rows']:,} sampled company-dates** across "
+        f"{len(report['dataset'].get('landmarks', [])) or 'several'} landmarks, "
         f"{report['dataset']['features']} features; weights restore the population (ADR 0002).",
     ]
     for split, info in report["dataset"]["by_split"].items():

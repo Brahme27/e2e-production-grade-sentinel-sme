@@ -228,6 +228,7 @@ def run(settings: Settings, trials: int = 30, skip: tuple[str, ...] = ()) -> dic
     report: dict[str, Any] = {
         "dataset": {
             "rows": frame.height,
+            "landmarks": sorted(str(d) for d in frame["t0"].unique().to_list()),
             "by_split": {
                 s.frame["split"][0]: {
                     "rows": s.frame.height,

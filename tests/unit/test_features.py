@@ -26,7 +26,7 @@ def snap(**cols: list[object]) -> pl.LazyFrame:
         "postcode": ["M1 1AA", "EH1 1AA"],
         "status": ["Active", "Active - Proposal to Strike off"],
         "incorporation_date": [date(2014, 5, 1), date(2023, 5, 1)],
-        "accounts_category": ["MICRO ENTITY", None],
+        "accounts_category": ["", None],  # blank = micro entity in pre-2021 files
         "accounts_next_due": [date(2024, 9, 30), date(2024, 3, 31)],
         "accounts_last_made_up": [date(2022, 12, 31), None],
         "conf_stmt_next_due": [date(2024, 6, 1), None],
@@ -57,6 +57,7 @@ def test_register_features_at_t0() -> None:
     assert b["confirmation_overdue_days"] == 121  # falls back to the old annual return date
     assert b["never_filed_accounts"] and b["strike_off_proposed"]
     assert a["sic_section"] == "F" and b["sic_section"] == "dormant"
+    assert a["accounts_category"] == "micro entity" and b["accounts_category"] is None
     assert a["postcode_area"] == "M" and b["postcode_area"] == "EH"
     assert a["name_changed_12m"] and not b["name_changed_12m"]
     assert (a["charges_added"], a["office_moved"], a["year_end_changed"]) == (2, False, False)
@@ -106,6 +107,7 @@ def test_filing_history_features() -> None:
     filed = filings(
         index_rows(
             [
+                ("A", date(2017, 12, 31), date(2018, 9, 1)),  # outside the 3-year window
                 ("A", date(2020, 12, 31), date(2021, 9, 1)),
                 ("A", date(2021, 12, 31), date(2022, 11, 1)),  # late
                 ("A", date(2023, 6, 30), date(2024, 3, 1)),  # 18-month period: year-end moved
@@ -114,7 +116,8 @@ def test_filing_history_features() -> None:
         )
     )
     row = filing_features(filed, T0).collect().row(0, named=True)
-    assert row["filings_total"] == 3 and row["filings_3y"] == 3
+    assert row["filings_3y"] == 3  # the same window at every landmark and when serving
+    assert "filings_total" not in row
     assert row["late_filings_3y"] == 1 and not row["last_filing_late"]
     assert row["last_made_up"] == date(2023, 6, 30)
     assert row["irregular_period"]  # 546 days between balance sheets

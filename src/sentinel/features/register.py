@@ -65,7 +65,12 @@ def register_features(at_t0: pl.LazyFrame, previous: pl.LazyFrame | None, t0: da
     out = at_t0.select(
         "company_number",
         (_days(t0, pl.col("incorporation_date")) / 365.25).alias("age_years"),
-        pl.col("accounts_category").fill_null("").str.to_lowercase().alias("accounts_category"),
+        # Companies House files before mid-2021 left micro-entity accounts blank (1.2m blank
+        # in 2020-05, none from 2021-10, when 1.36m "MICRO ENTITY" appear)
+        pl.col("accounts_category")
+        .str.to_lowercase()
+        .replace("", "micro entity")
+        .alias("accounts_category"),
         (accounts_overdue > 0).alias("accounts_overdue"),
         accounts_overdue.clip(lower_bound=0).alias("accounts_overdue_days"),
         (conf_overdue > 0).alias("confirmation_overdue"),

@@ -119,7 +119,7 @@ class Scorer:
             .join(gazette, on="company_number", how="left")
             .join(financial, on="company_number", how="left")
             .with_columns(
-                pl.col("filings_total").is_not_null().alias("has_electronic_accounts"),
+                pl.col("filings_3y").is_not_null().alias("has_electronic_accounts"),
                 pl.col("petitions_ever").fill_null(0),
                 pl.col("petitions_12m").fill_null(0),
                 pl.col("petitions_dismissed_12m").fill_null(0),

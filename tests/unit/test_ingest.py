@@ -145,7 +145,8 @@ def test_remote_zip_lists_and_reads_members(tmp_path: Path) -> None:
 # ---------------------------------------------------------------- sources
 def test_real_sources_config() -> None:
     sources = load_sources(PROJECT_ROOT / "configs" / "sources.yaml")
-    assert len(sources.landmarks) == 8 and sources.landmarks[0] == date(2020, 5, 1)
+    assert len(sources.landmarks) == 6 and sources.landmarks[0] == date(2021, 10, 1)
+    assert sources.register_snapshots[0].date == date(2020, 5, 1)  # still dates exits
     latest = sources.register_snapshots[-1]
     assert sources.snapshot_url(latest).startswith("https://download.companieshouse.gov.uk/")
     assert "web.archive.org" in sources.snapshot_url(sources.register_snapshots[0])
