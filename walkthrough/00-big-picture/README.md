@@ -49,7 +49,7 @@ insurers, and finance teams at suppliers deciding credit limits for their busine
 
 ## What "done" looks like
 - A data pipeline built only on free public sources, rebuilt from scratch by one command.
-- Models evaluated **out of time**: trained on 2020–2022, tested on 2024–2025, as they
+- Models evaluated **out of time**: trained on 2021–2022, tested on 2024–2025, as they
   would be used in real life.
 - An API and a web console: look up a company, see its risk curve and reasons, generate a
   verified memo, and upload a watchlist.

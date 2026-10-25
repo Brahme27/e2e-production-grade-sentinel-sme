@@ -32,6 +32,27 @@ spreadsheet before it goes to print, and doesn't care how well written it is.
 - A wrong first draft is corrected on retry; a persistently wrong one is flagged, not shipped.
 - Malformed JSON, an out-of-range review date and an LLM outage are all handled.
 
+## What happened on real companies
+`uv run python -m sentinel.memo.evaluate -n 25` writes memos for 25 randomly drawn active
+companies and records what the checker found (`reports/memo_eval.json`).
+
+| Prompt | Memos fully verified | Clean on the first draft | Figures traced |
+|---|---|---|---|
+| memo-v1 | 17 of 25 | 14 | 94.6% |
+| memo-v2 | **24 of 25** | 23 | **99.4%** |
+
+**First, the checker had to learn how LLMs write numbers.** Its first pass flagged correct
+figures written as "31 Mar 2025", "£4.0 m" (with a narrow space), "down 8%" (the fact sheet
+said "changed −8%") and "3.67 times". Each became a test and a fix.
+
+**Then it caught a real, systematic error.** Small companies report small numbers: net assets
+of £327. The LLM kept assuming accounts in thousands and wrote "£327k", or "£1.0m" for £1.
+Every one was flagged. One line in prompt v2 ("money values are exact pounds, never
+thousands") took verified memos from 17 to 24 of 25.
+
+**Analogy:** a proof-reader who checks every figure against the source does more than catch
+typos. After a while they notice the writer *always* adds three zeros, and they tell them.
+
 ## Limits
 It checks *numbers*, not reasoning, and magnitudes, not signs (the wording "net
 liabilities" carries the sign). A person still reads the memo; the model, not the memo,

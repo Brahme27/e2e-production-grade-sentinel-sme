@@ -21,6 +21,19 @@ The training sample over-represents failing companies. Both drift samples are re
 weight* so they look like the real population; otherwise "drift" would just mean "fewer
 insolvent companies in this sample".
 
+## It paid for itself on day one
+The first full build flagged two features with huge drift between the training and test
+years: `accounts_category` (PSI 1.40) and `filings_total` (PSI 0.40). Neither was real drift.
+- Companies House's files before mid-2021 left "micro entity" **blank** (1.2 million blanks,
+  then 1.36 million "MICRO ENTITY" from late 2021).
+- The accounts index only goes back to May 2018, so the earliest landmarks could see
+  barely 2 years of filings.
+
+The fix: read blank as micro entity, use one fixed 3-year filing window everywhere
+(including live scoring, which had been using a company's full history), and start training
+at October 2021. Both alerts disappeared, and test AUC moved by only 0.002. The monitor
+caught data bugs that no unit test would have.
+
 ## Service alerts (Prometheus)
 - scoring p95 > 2 s (Companies House slow, or the store missing);
 - more than 15% of scores banded *critical* (almost certainly a data fault, not a sudden
