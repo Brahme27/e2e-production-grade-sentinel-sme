@@ -17,6 +17,7 @@ from collections import defaultdict, deque
 from fastapi import HTTPException, Request
 
 WINDOW_SECONDS = 60.0
+MAX_CALLERS = 10_000  # beyond this, callers idle for a full window are forgotten
 
 
 class SlidingWindowLimiter:
@@ -29,6 +30,10 @@ class SlidingWindowLimiter:
         """Record a request; return (allowed, seconds until the next one would be allowed)."""
         now = time.monotonic() if now is None else now
         with self._lock:
+            if len(self._hits) > MAX_CALLERS:
+                stale = [k for k, v in self._hits.items() if not v or now - v[-1] >= WINDOW_SECONDS]
+                for k in stale:
+                    del self._hits[k]
             hits = self._hits[key]
             while hits and now - hits[0] >= WINDOW_SECONDS:
                 hits.popleft()
@@ -39,8 +44,11 @@ class SlidingWindowLimiter:
 
 
 def caller(request: Request) -> str:
+    """The validated API key when keys are required; otherwise the client address (a header
+    the server never checked is not an identity: a fresh value per request would bypass
+    the limit)."""
     key = request.headers.get("x-api-key")
-    if key:
+    if key and request.app.state.settings.api_key is not None:
         return "key:" + hashlib.sha256(key.encode()).hexdigest()[:16]
     return "ip:" + (request.client.host if request.client else "unknown")
 

@@ -65,11 +65,21 @@ def run(
         raise SystemExit("no model or serving store: run `uv run poe train` and the store build")
     writer = llm or build_client(settings)
     results: list[MemoResult] = []
+    skipped = 0
     for number in engine.store.sample_active(n, seed):
-        result = generate_memo(writer, fact_sheet(engine.score(number)))
+        try:
+            sheet = fact_sheet(engine.score(number))
+        except LookupError:  # e.g. dissolved since the store was built
+            skipped += 1
+            continue
+        result = generate_memo(writer, sheet)
         results.append(result)
         log.info("memo_eval", company=number, status=result.status, attempts=result.attempts)
-    report = summarise(results) | {"prompt_version": PROMPT_VERSION, "seed": seed}
+    report = summarise(results) | {
+        "prompt_version": PROMPT_VERSION,
+        "seed": seed,
+        "skipped": skipped,
+    }
     settings.reports_dir.mkdir(parents=True, exist_ok=True)
     (settings.reports_dir / "memo_eval.json").write_text(
         json.dumps(report, indent=1) + "\n", encoding="utf-8"

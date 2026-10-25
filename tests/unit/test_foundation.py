@@ -73,6 +73,9 @@ def test_api_rate_limit(tmp_path: Path) -> None:
         assert [c.get("/v1/model/card").status_code for _ in range(3)] == [200, 200, 429]
         assert c.get("/v1/model/card").headers["Retry-After"]
         assert c.get("/health").status_code == 200  # ops endpoints are never limited
+        # no key configured: an unchecked header must not open a fresh bucket per value
+        fresh = c.get("/v1/model/card", headers={"X-API-Key": "made-up-1"})
+        assert fresh.status_code == 429
 
 
 def test_database_url_from_rds_managed_secret() -> None:

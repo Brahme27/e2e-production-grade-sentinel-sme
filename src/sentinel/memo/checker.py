@@ -170,7 +170,9 @@ def collect_facts(sheet: dict[str, Any]) -> Facts:
             "multiple": facts.multiple,
             "count": facts.count,
         }
-        if mention.kind in bucket:
+        if mention.kind == "multiple" and mention.text.endswith("times"):
+            facts.count.add(mention.value)  # "late 3 times" in the facts is a count
+        elif mention.kind in bucket:
             bucket[mention.kind].add(mention.value)
         elif mention.kind == "date":
             facts.dates.add(int(mention.value))
@@ -194,8 +196,12 @@ def supported(mention: Mention, facts: Facts) -> bool:
         return _matches(replace(mention, value=abs(mention.value)), facts.money)
     if mention.kind == "percent":  # "down 8%" cites "changed -8%": compare magnitudes
         return _matches(replace(mention, value=abs(mention.value)), (abs(v) for v in facts.percent))
-    if mention.kind == "multiple":  # "3 times" may also restate a count ("late 3 times")
-        return _matches(mention, facts.multiple | facts.count)
+    if mention.kind == "multiple":
+        # "late 3 times" may restate a count; "12×" must be a ratio in the facts
+        wording_is_times = mention.text.endswith("times")
+        return _matches(
+            mention, facts.multiple | facts.count if wording_is_times else facts.multiple
+        )
     if mention.kind == "date":
         return _matches(mention, (float(d) for d in facts.dates))
     if mention.kind == "year":

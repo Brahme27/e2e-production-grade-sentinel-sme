@@ -27,6 +27,7 @@ from sentinel.ingest.http import PoliteClient
 from sentinel.ingest.sources import load_sources
 from sentinel.llm.client import LLMClient, build_client
 from sentinel.log import configure_logging, get_logger
+from sentinel.models.features import BUNDLE_VERSION
 from sentinel.portfolio import make_engine
 from sentinel.serving.scorer import Scorer
 from sentinel.serving.store import ServingStore
@@ -75,10 +76,14 @@ def load_scorer(settings: Settings) -> Scorer | None:
     if not (bundle_path.exists() and settings.serving_db.exists()):
         log.warning("scorer_unavailable", bundle=str(bundle_path), store=str(settings.serving_db))
         return None
+    bundle = joblib.load(bundle_path)
+    if bundle.get("version") != BUNDLE_VERSION:  # built for older feature code: retrain
+        log.error("bundle_incompatible", found=bundle.get("version"), expected=BUNDLE_VERSION)
+        return None
     sources = load_sources(settings.configs_dir / "sources.yaml")
     return Scorer(
         store=ServingStore(settings.serving_db),
-        bundle=joblib.load(bundle_path),
+        bundle=bundle,
         sources=sources,
         client=PoliteClient(
             settings.raw_dir / ".http-cache", sources.user_agent, host_delays={CH_HOST: 0.0}

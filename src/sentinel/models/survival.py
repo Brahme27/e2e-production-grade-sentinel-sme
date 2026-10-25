@@ -41,8 +41,10 @@ class CauseSpecificCox:
     def fit(
         self, x: pd.DataFrame, time: Array, cause: NDArray[np.int64], w: Array
     ) -> CauseSpecificCox:
-        # rescaling all weights changes neither the coefficients nor the Breslow baseline
-        # hazard, but weights of ~400 per control make the Newton steps less stable
+        # weights rescaled to mean 1: lifelines adds the ridge penalty to the *summed*
+        # weighted log-likelihood, so this sets the penalty relative to the sample size
+        # rather than to raw weights of ~400 (where it would be ~400 times weaker), and it
+        # keeps the Newton steps stable
         weights = w / w.mean()
         for k in (1, 2):
             frame = x.assign(_t=np.maximum(time, 1), _e=(cause == k).astype(int), _w=weights)
@@ -51,7 +53,7 @@ class CauseSpecificCox:
 
     def _fit_one(self, frame: pd.DataFrame) -> CoxPHFitter:
         """Fit, retrying with smaller Newton steps and more shrinkage if it fails to converge."""
-        attempts = ((self.penalizer, 0.95), (self.penalizer * 10, 0.3))
+        attempts = ((self.penalizer, 0.95), (max(self.penalizer * 10, 0.1), 0.3))
         for i, (penalizer, step) in enumerate(attempts):
             model = CoxPHFitter(penalizer=penalizer)
             try:

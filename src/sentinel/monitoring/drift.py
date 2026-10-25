@@ -97,6 +97,7 @@ def drift_report(
         "psi": ranked,
     }
     out_dir.mkdir(parents=True, exist_ok=True)
+    (out_dir / "drift.json").write_text(json.dumps(summary, indent=1) + "\n", encoding="utf-8")
     if html:
         from evidently import Report  # noqa: PLC0415 - heavy, monitoring-only import
         from evidently.presets import DataDriftPreset  # noqa: PLC0415
@@ -108,7 +109,7 @@ def drift_report(
             str(out_dir / "drift.html")
         )
         summary["html_skipped"] = sorted(set(names) - set(usable))
-    (out_dir / "drift.json").write_text(json.dumps(summary, indent=1) + "\n", encoding="utf-8")
+        (out_dir / "drift.json").write_text(json.dumps(summary, indent=1) + "\n", encoding="utf-8")
     log.info("drift", alerts=summary["alerts"], watch=summary["watch"][:8])
     return summary
 

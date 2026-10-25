@@ -11,7 +11,7 @@ from datetime import date
 
 import polars as pl
 
-from sentinel.features.pit import pit_window
+from sentinel.features.pit import available_by, pit_window
 
 YEAR_MIN, YEAR_MAX = 350, 380  # a normal 12-month accounting period
 # Every filing feature looks back exactly this far, at every landmark and when serving. The
@@ -45,12 +45,15 @@ def filings(index: pl.LazyFrame) -> pl.LazyFrame:
 
 def filing_features(filed: pl.LazyFrame, t0: date) -> pl.LazyFrame:
     """One row per company with an electronic filing in the LOOKBACK_DAYS before t0."""
-    # a period filed twice (amended accounts) counts once: its first filing sets lateness
-    known = (
-        pit_window(filed, t0, LOOKBACK_DAYS)
+    # a period filed twice (amended accounts) counts once: its FIRST filing sets lateness,
+    # so de-duplicate over everything known before applying the window (an amendment inside
+    # the window to accounts first filed before it must not look like a new filing)
+    first_filings = (
+        available_by(filed, t0)
         .sort("company_number", "made_up_date", "available_from")
         .unique(subset=["company_number", "made_up_date"], keep="first", maintain_order=True)
     )
+    known = pit_window(first_filings, t0, LOOKBACK_DAYS)
     history = known.group_by("company_number").agg(
         pl.col("made_up_date").last().alias("last_made_up"),
         pl.col("available_from").last().alias("last_filed"),

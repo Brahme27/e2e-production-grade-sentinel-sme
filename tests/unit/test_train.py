@@ -13,7 +13,7 @@ import pytest
 
 from sentinel.config import Settings
 from sentinel.models import train
-from sentinel.models.features import CATEGORICAL, GROUPS
+from sentinel.models.features import BUNDLE_VERSION, CATEGORICAL, GROUPS
 
 RNG = np.random.default_rng(11)
 SPLITS = (("train", date(2021, 2, 1)), ("valid", date(2023, 8, 1)), ("test", date(2024, 5, 1)))
@@ -90,6 +90,15 @@ def test_training_pipeline_end_to_end(tmp_path: Path, monkeypatch: pytest.Monkey
     assert "figures traced to the fact sheet: **95.0%** (19 of 20)" in page
     assert "## 12-month insolvency: the model ladder" in page and "★" in page
     assert "## When, not just if" in page and "## What each kind of evidence" in page
+
+
+def test_an_incompatible_bundle_is_never_kept(tmp_path: Path) -> None:
+    old = tmp_path / "bundle.joblib"
+    joblib.dump({"champion": "M3_lightgbm"}, old)  # an older bundle without a version
+    assert not train._compatible_bundle(old)
+    joblib.dump({"version": BUNDLE_VERSION}, old)
+    assert train._compatible_bundle(old)
+    assert not train._compatible_bundle(tmp_path / "missing.joblib")
 
 
 def test_promotion_gate() -> None:

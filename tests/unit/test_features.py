@@ -103,6 +103,18 @@ def test_lateness_is_judged_by_month() -> None:
     assert filed.sort("company_number")["late"].to_list() == [False, True]
 
 
+def test_amended_old_accounts_do_not_count_as_a_recent_filing() -> None:
+    filed = filings(
+        index_rows(
+            [
+                ("A", date(2020, 12, 31), date(2021, 4, 1)),  # first filed, outside the window
+                ("A", date(2020, 12, 31), date(2023, 6, 1)),  # amended inside the window
+            ]
+        )
+    )
+    assert filing_features(filed, T0).collect().height == 0
+
+
 def test_filing_history_features() -> None:
     filed = filings(
         index_rows(

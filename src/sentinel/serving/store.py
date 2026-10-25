@@ -12,6 +12,7 @@ features at request time, so serving cannot drift from training (no train/serve 
 from __future__ import annotations
 
 import argparse
+import shutil
 import threading
 from datetime import UTC, date, datetime
 from pathlib import Path
@@ -82,7 +83,7 @@ def build(settings: Settings, memory_limit: str = "2GB") -> Path:
     finally:
         db.close()
     if target.exists():  # keep one previous store for a quick rollback (see docs/runbook.md)
-        target.replace(out / f"{DB_NAME}.prev")
+        shutil.copy2(target, out / f"{DB_NAME}.prev")  # a copy: the live store never vanishes
     tmp.replace(target)
     log.info("serving_store", path=str(target), as_of=as_of.isoformat(), **counts)
     return target

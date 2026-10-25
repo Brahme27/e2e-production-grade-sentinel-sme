@@ -29,7 +29,7 @@ from sentinel.models import metrics
 from sentinel.models.binary import LightGBM, Scorer, ladder
 from sentinel.models.calibrate import Calibrator
 from sentinel.models.conformal import ConformalBands
-from sentinel.models.features import CATEGORICAL, Preprocessor, feature_names
+from sentinel.models.features import BUNDLE_VERSION, CATEGORICAL, Preprocessor, feature_names
 from sentinel.models.survival import (
     HORIZONS,
     BoostedSurvival,
@@ -211,6 +211,17 @@ def _log_mlflow(settings: Settings, report: dict[str, Any], bundle_path: Path) -
                 mlflow.log_artifact(str(bundle_path))
 
 
+def _compatible_bundle(path: Path) -> bool:
+    """An existing bundle built for this feature code (else the new one must replace it,
+    even if the promotion gate would keep the old one)."""
+    if not path.exists():
+        return False
+    try:
+        return bool(joblib.load(path).get("version") == BUNDLE_VERSION)
+    except Exception:  # an unreadable bundle is not compatible
+        return False
+
+
 def promotion_decision(new: dict[str, float], current: dict[str, float] | None) -> tuple[bool, str]:
     """Promote only if calibration passes and AUC is no worse than the champion's − 0.005."""
     if new["ece"] > ECE_GATE:
@@ -279,6 +290,7 @@ def run(settings: Settings, trials: int = 30, skip: tuple[str, ...] = ()) -> dic
     survival = _survival(train.frame, test.frame, pre) if "survival" not in skip else {}
     report["survival"] = {k: v for k, v in survival.items() if not k.startswith("_")}
     bundle = {
+        "version": BUNDLE_VERSION,
         "preprocessor": pre,
         "model": model,
         "calibrator": calibrator,
@@ -302,7 +314,7 @@ def run(settings: Settings, trials: int = 30, skip: tuple[str, ...] = ()) -> dic
     promote, reason = promotion_decision(report["models"][champion]["test"], current)
     report["promotion"] = {"promoted": promote, "reason": reason}
     bundle_path = out_dir / "bundle.joblib"
-    written = promote or not bundle_path.exists()
+    written = promote or not _compatible_bundle(bundle_path)
     if written:
         joblib.dump(bundle, bundle_path)
     report["promotion"]["bundle_written"] = written

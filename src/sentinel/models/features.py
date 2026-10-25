@@ -12,6 +12,10 @@ import numpy as np
 import pandas as pd
 import polars as pl
 
+# Bump when the bundle's contents or the feature set change shape, so an old bundle is
+# never served against new feature code (it is replaced at the next training run).
+BUNDLE_VERSION = 2
+
 GROUPS: dict[str, list[str]] = {
     "register": [
         "age_years",

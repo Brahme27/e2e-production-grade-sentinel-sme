@@ -89,6 +89,9 @@ def test_real_world_wording_is_recognised() -> None:
     ]
     assert verify(["Accounts to 30 Sep 2021."], sheet).unverified == ["30 Sep 2021"]
     assert verify(["Current assets cover creditors 0.75 times."], sheet).ok
+    assert verify(["It filed late 3 times."], sheet).ok  # "times" may restate a count
+    # but a ratio written with × must be a ratio in the facts, not any number in the sheet
+    assert verify(["Interest cover of 3.0×."], sheet).unverified == ["3.0×"]
     # the live failure prompt v2 fixes: exact pounds read as thousands must be caught
     tiny = {"as_of": "2025-03-01", "financials": {"net_assets": 327.0}}
     assert verify(["Net assets of £327."], tiny).ok
