@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Literal
 from urllib.parse import quote_plus
 
-from pydantic import Field, SecretStr, model_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
@@ -59,6 +59,15 @@ class Settings(BaseSettings):
     # on AWS: RDS host + the RDS-managed secret (JSON with username/password) instead of a URL
     db_host: str | None = None
     db_credentials: SecretStr | None = None
+
+    @field_validator(
+        "groq_api_key", "api_key", "alert_webhook_url", "db_credentials", mode="before"
+    )
+    @classmethod
+    def _blank_is_unset(cls, value: object) -> object:
+        """`SENTINEL_API_KEY=` (blank, as in .env.example) means "not set", never "the key
+        is the empty string"."""
+        return None if isinstance(value, str) and not value.strip() else value
 
     @model_validator(mode="after")
     def _database_from_rds_secret(self) -> Settings:

@@ -22,6 +22,8 @@ def test_settings_env_override_and_secret_masking(
     s = Settings()
     assert s.data_dir == tmp_path
     assert "secret-value" not in repr(s)
+    monkeypatch.setenv("SENTINEL_API_KEY", "  ")
+    assert Settings().api_key is None  # blank in .env means unset, not an empty key
     assert get_settings() is get_settings()
 
 
