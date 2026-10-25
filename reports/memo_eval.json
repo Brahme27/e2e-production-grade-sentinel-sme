@@ -2,14 +2,15 @@
  "memos": 25,
  "written": 25,
  "unavailable": 0,
- "verified_first_draft": 23,
+ "verified_first_draft": 24,
  "verified_after_correction": 1,
- "flagged": 1,
- "numbers_cited": 346,
- "numbers_traced": 344,
- "numeric_faithfulness": 0.9942,
- "memo_verified_rate": 0.96,
- "mean_attempts": 1.12,
+ "flagged": 0,
+ "numbers_cited": 340,
+ "numbers_traced": 340,
+ "numeric_faithfulness": 1.0,
+ "memo_verified_rate": 1.0,
+ "mean_attempts": 1.04,
  "prompt_version": "memo-v2",
- "seed": 11
+ "seed": 11,
+ "skipped": 0
 }
