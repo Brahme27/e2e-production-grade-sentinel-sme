@@ -63,7 +63,7 @@ function RiskCurve({ score }: { score: Score }) {
       <LineChart data={points} margin={{ top: 10, right: 20, bottom: 10, left: 0 }}>
         <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
         <XAxis dataKey="month" tickFormatter={(m) => `${m}m`} fontSize={12} />
-        <YAxis tickFormatter={(v) => `${(v * 100).toFixed(0)}%`} fontSize={12} width={45} />
+        <YAxis tickFormatter={(v) => `${Number((v * 100).toFixed(1))}%`} fontSize={12} width={45} />
         <Tooltip formatter={(v) => pct(Number(v), 1)} labelFormatter={(m) => `within ${m} months`} />
         <Line type="monotone" dataKey="risk" name="Insolvency" stroke="#be123c" strokeWidth={2} dot />
       </LineChart>
