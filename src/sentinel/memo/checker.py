@@ -16,7 +16,8 @@ from typing import Any
 
 MONEY = re.compile(r"(-?)£\s?(-?\d[\d,]*(?:\.\d+)?)\s*(bn|m|k|million|thousand|billion)?\b", re.I)
 PERCENT = re.compile(r"(-?\d+(?:\.\d+)?)\s?%")
-MULTIPLE = re.compile(r"(\d+(?:\.\d+)?)\s?[×x](?![A-Za-z0-9])")  # "0.75×" then punctuation
+# "0.75×", "0.75x" or "0.75 times" (the × form must not run into a word: "3x3", "4xl")
+MULTIPLE = re.compile(r"(\d+(?:\.\d+)?)\s?(?:[×x](?![A-Za-z0-9])|times\b)")
 ISO_DATE = re.compile(r"\b(\d{4}-\d{2}-\d{2})\b")
 # full or abbreviated month names ("31 March 2025", "31 Mar 2025", "Sept. 2025")
 MONTH = (
@@ -193,8 +194,8 @@ def supported(mention: Mention, facts: Facts) -> bool:
         return _matches(replace(mention, value=abs(mention.value)), facts.money)
     if mention.kind == "percent":  # "down 8%" cites "changed -8%": compare magnitudes
         return _matches(replace(mention, value=abs(mention.value)), (abs(v) for v in facts.percent))
-    if mention.kind == "multiple":
-        return _matches(mention, facts.multiple)
+    if mention.kind == "multiple":  # "3 times" may also restate a count ("late 3 times")
+        return _matches(mention, facts.multiple | facts.count)
     if mention.kind == "date":
         return _matches(mention, (float(d) for d in facts.dates))
     if mention.kind == "year":

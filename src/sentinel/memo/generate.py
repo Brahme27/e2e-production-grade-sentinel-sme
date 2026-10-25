@@ -18,7 +18,9 @@ from pydantic import BaseModel, Field, ValidationError
 from sentinel.llm.client import LLMClient, LLMUnavailableError
 from sentinel.memo.checker import Verification, verify
 
-PROMPT_VERSION = "memo-v1"
+# v2: money is stated in exact pounds. v1 memos read small micro-entity figures as
+# thousands (net assets of 327.0 became "£327k"); the checker flagged every one.
+PROMPT_VERSION = "memo-v2"
 MAX_ATTEMPTS = 3  # the first draft plus at most two corrections
 REVIEW_WINDOW_DAYS = 548
 Action = Literal["approve", "approve_with_conditions", "reduce_limit", "decline", "refer"]
@@ -28,10 +30,12 @@ you are summarising model evidence for a human underwriter.
 Rules:
 1. Use ONLY the facts in the JSON fact sheet. Every number, percentage and date you write
    must appear in the fact sheet (you may round, e.g. £1,234,000 → £1.2m, 0.0834 → 8.3%).
-2. Do not invent figures, trends, causes or events. If something is missing, say it is not
+2. Money values are exact pounds, never thousands: 327.0 is £327 and 5180.0 is £5,180.
+   Many small companies really are that small.
+3. Do not invent figures, trends, causes or events. If something is missing, say it is not
    available.
-3. Be concise and neutral. British English. No legal or regulatory advice.
-4. recommended_action is one of: approve, approve_with_conditions, reduce_limit, decline,
+4. Be concise and neutral. British English. No legal or regulatory advice.
+5. recommended_action is one of: approve, approve_with_conditions, reduce_limit, decline,
    refer. review_date is an ISO date after the fact sheet's as_of date.
 Reply with JSON only:
 {"summary": "...", "key_risks": ["..."], "mitigants": ["..."],

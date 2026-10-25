@@ -88,6 +88,11 @@ def test_real_world_wording_is_recognised() -> None:
         ("date", "Sept 2025"),
     ]
     assert verify(["Accounts to 30 Sep 2021."], sheet).unverified == ["30 Sep 2021"]
+    assert verify(["Current assets cover creditors 0.75 times."], sheet).ok
+    # the live failure prompt v2 fixes: exact pounds read as thousands must be caught
+    tiny = {"as_of": "2025-03-01", "financials": {"net_assets": 327.0}}
+    assert verify(["Net assets of £327."], tiny).ok
+    assert verify(["Net assets of £327k."], tiny).unverified == ["£327k"]
 
 
 def test_facts_are_typed() -> None:
