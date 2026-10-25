@@ -2,136 +2,136 @@
  "features": 53,
  "alerts": [],
  "watch": [
-  "last_period_days",
-  "days_since_accounts_made_up"
+  "days_since_accounts_made_up",
+  "last_period_days"
  ],
  "psi": {
-  "last_period_days": {
-   "psi": 0.118,
+  "days_since_accounts_made_up": {
+   "psi": 0.1152,
    "status": "watch"
   },
-  "days_since_accounts_made_up": {
-   "psi": 0.1099,
+  "last_period_days": {
+   "psi": 0.1076,
    "status": "watch"
   },
   "max_lag_days_3y": {
-   "psi": 0.0991,
+   "psi": 0.0839,
    "status": "stable"
   },
   "mean_lag_days_last3": {
-   "psi": 0.0937,
+   "psi": 0.0789,
    "status": "stable"
   },
   "last_lag_days": {
-   "psi": 0.0822,
+   "psi": 0.0742,
    "status": "stable"
   },
   "late_filings_3y": {
-   "psi": 0.0734,
+   "psi": 0.0572,
    "status": "stable"
   },
   "days_since_last_filing": {
-   "psi": 0.0623,
-   "status": "stable"
-  },
-  "last_days_late": {
-   "psi": 0.039,
+   "psi": 0.0328,
    "status": "stable"
   },
   "last_doc_bytes": {
-   "psi": 0.0307,
-   "status": "stable"
-  },
-  "asset_growth": {
-   "psi": 0.0304,
+   "psi": 0.0302,
    "status": "stable"
   },
   "fields_reported": {
-   "psi": 0.027,
+   "psi": 0.0298,
+   "status": "stable"
+  },
+  "last_days_late": {
+   "psi": 0.0296,
+   "status": "stable"
+  },
+  "asset_growth": {
+   "psi": 0.0293,
    "status": "stable"
   },
   "postcode_area": {
-   "psi": 0.0251,
+   "psi": 0.0243,
    "status": "stable"
   },
   "cash_change_pct": {
-   "psi": 0.0204,
+   "psi": 0.0161,
    "status": "stable"
   },
   "charges_added": {
-   "psi": 0.0161,
+   "psi": 0.0141,
    "status": "stable"
   },
   "office_moved": {
-   "psi": 0.0161,
+   "psi": 0.0141,
    "status": "stable"
   },
   "year_end_changed": {
-   "psi": 0.0161,
-   "status": "stable"
-  },
-  "sic_section": {
-   "psi": 0.013,
-   "status": "stable"
-  },
-  "log_total_assets": {
-   "psi": 0.0125,
-   "status": "stable"
-  },
-  "age_years": {
-   "psi": 0.0107,
-   "status": "stable"
-  },
-  "retained_earnings_to_assets": {
-   "psi": 0.0106,
+   "psi": 0.0141,
    "status": "stable"
   },
   "current_ratio": {
-   "psi": 0.0094,
+   "psi": 0.0102,
    "status": "stable"
   },
-  "net_worth_to_assets": {
-   "psi": 0.0087,
-   "status": "stable"
-  },
-  "cash_ratio": {
-   "psi": 0.0084,
-   "status": "stable"
-  },
-  "filings_3y": {
-   "psi": 0.008,
-   "status": "stable"
-  },
-  "short_debt_to_assets": {
-   "psi": 0.0077,
-   "status": "stable"
-  },
-  "working_capital_to_assets": {
-   "psi": 0.0075,
+  "sic_section": {
+   "psi": 0.009,
    "status": "stable"
   },
   "cash_to_assets": {
-   "psi": 0.0072,
+   "psi": 0.0089,
+   "status": "stable"
+  },
+  "age_years": {
+   "psi": 0.0085,
+   "status": "stable"
+  },
+  "retained_earnings_to_assets": {
+   "psi": 0.0077,
+   "status": "stable"
+  },
+  "filings_3y": {
+   "psi": 0.0074,
+   "status": "stable"
+  },
+  "log_total_assets": {
+   "psi": 0.0071,
+   "status": "stable"
+  },
+  "cash_ratio": {
+   "psi": 0.0064,
+   "status": "stable"
+  },
+  "working_capital_to_assets": {
+   "psi": 0.0061,
    "status": "stable"
   },
   "net_worth_change_pct": {
-   "psi": 0.0066,
+   "psi": 0.0059,
    "status": "stable"
   },
-  "employees": {
-   "psi": 0.0052,
+  "net_worth_to_assets": {
+   "psi": 0.0053,
    "status": "stable"
   },
   "accounts_category": {
-   "psi": 0.0044,
+   "psi": 0.0049,
    "status": "stable"
   },
-  "short_debt_change_pct": {
-   "psi": 0.003,
+  "short_debt_to_assets": {
+   "psi": 0.0043,
+   "status": "stable"
+  },
+  "employees": {
+   "psi": 0.0031,
    "status": "stable"
   },
   "reports_turnover": {
-   "psi": 0.0024,
+   "psi": 0.003,
+   "status": "stable"
+  },
+  "short_debt_change_pct": {
+   "psi": 0.0028,
    "status": "stable"
   },
   "days_since_petition": {
@@ -139,39 +139,27 @@
    "status": "stable"
   },
   "last_filing_late": {
-   "psi": 0.0004,
+   "psi": 0.0007,
    "status": "stable"
   },
   "last_is_ixbrl": {
-   "psi": 0.0004,
+   "psi": 0.0007,
    "status": "stable"
   },
   "irregular_period": {
-   "psi": 0.0004,
+   "psi": 0.0007,
    "status": "stable"
   },
-  "charges_total": {
-   "psi": 0.0001,
+  "accounts_overdue": {
+   "psi": 0.0005,
+   "status": "stable"
+  },
+  "accounts_overdue_days": {
+   "psi": 0.0005,
    "status": "stable"
   },
   "charges_outstanding": {
    "psi": 0.0001,
-   "status": "stable"
-  },
-  "negative_net_worth": {
-   "psi": 0.0001,
-   "status": "stable"
-  },
-  "turned_negative": {
-   "psi": 0.0001,
-   "status": "stable"
-  },
-  "accounts_overdue": {
-   "psi": 0.0,
-   "status": "stable"
-  },
-  "accounts_overdue_days": {
-   "psi": 0.0,
    "status": "stable"
   },
   "confirmation_overdue": {
@@ -183,6 +171,10 @@
    "status": "stable"
   },
   "never_filed_accounts": {
+   "psi": 0.0,
+   "status": "stable"
+  },
+  "charges_total": {
    "psi": 0.0,
    "status": "stable"
   },
@@ -215,6 +207,14 @@
    "status": "stable"
   },
   "has_financials": {
+   "psi": 0.0,
+   "status": "stable"
+  },
+  "negative_net_worth": {
+   "psi": 0.0,
+   "status": "stable"
+  },
+  "turned_negative": {
    "psi": 0.0,
    "status": "stable"
   }

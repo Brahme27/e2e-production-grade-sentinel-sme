@@ -1,0 +1,15 @@
+{
+ "memos": 25,
+ "written": 25,
+ "unavailable": 0,
+ "verified_first_draft": 14,
+ "verified_after_correction": 3,
+ "flagged": 8,
+ "numbers_cited": 354,
+ "numbers_traced": 335,
+ "numeric_faithfulness": 0.9463,
+ "memo_verified_rate": 0.68,
+ "mean_attempts": 1.76,
+ "prompt_version": "memo-v1",
+ "seed": 11
+}
