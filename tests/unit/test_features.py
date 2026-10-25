@@ -188,6 +188,7 @@ def test_financial_ratios_and_trends() -> None:
             "fixed_assets_prior": [8_000.0],
             "current_assets_prior": [32_000.0],
             "creditors_within_1y_prior": [20_000.0],
+            "total_assets_less_cl_prior": [None],
             "retained_earnings": [-2_100.0],
             "turnover": [None],
             "employees": [3.0],
@@ -210,6 +211,14 @@ def test_financial_ratios_and_trends() -> None:
     )
     row = financial_features(parsed).collect().row(0, named=True)
     assert row["total_assets"] == 40_000.0
+    # nothing tagged: unknown, not zero; only the identity tagged: use it
+    thin = parsed.with_columns(
+        pl.lit(None, dtype=pl.Float64).alias("fixed_assets"),
+        pl.lit(None, dtype=pl.Float64).alias("current_assets"),
+    )
+    assert financial_features(thin).collect()["total_assets"][0] is None
+    micro = thin.with_columns(pl.lit(25_000.0).alias("total_assets_less_cl"))
+    assert financial_features(micro).collect()["total_assets"][0] == 65_000.0
     assert row["current_ratio"] == pytest.approx(0.75)
     assert row["net_worth_to_assets"] == pytest.approx(-0.05)
     assert row["negative_net_worth"] and row["turned_negative"]

@@ -138,11 +138,15 @@ class ServingStore:
         return frame.to_dicts()
 
     def sample_active(self, n: int, seed: int) -> list[str]:
-        """A repeatable random sample of active company numbers (load tests, demos)."""
+        """A repeatable, uniform random sample of active company numbers (load tests, evals).
+
+        Ordered by a seeded hash rather than ``USING SAMPLE``: DuckDB samples the table
+        before the WHERE filter (fewer rows than asked) and its reservoir favoured the first
+        row groups, i.e. the oldest company numbers."""
         frame = self._query(
             "SELECT company_number FROM register WHERE status = 'Active' "
-            f"USING SAMPLE reservoir({int(n)} ROWS) REPEATABLE ({int(seed)})",
-            [],
+            "ORDER BY hash(company_number || ?), company_number LIMIT ?",
+            [str(int(seed)), int(n)],
         )
         return [str(v) for v in frame["company_number"].to_list()]
 

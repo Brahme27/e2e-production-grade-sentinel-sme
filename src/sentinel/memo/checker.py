@@ -18,12 +18,13 @@ MONEY = re.compile(r"(-?)£\s?(-?\d[\d,]*(?:\.\d+)?)\s*(bn|m|k|million|thousand|
 PERCENT = re.compile(r"(-?\d+(?:\.\d+)?)\s?%")
 MULTIPLE = re.compile(r"(\d+(?:\.\d+)?)\s?[×x](?![A-Za-z0-9])")  # "0.75×" then punctuation
 ISO_DATE = re.compile(r"\b(\d{4}-\d{2}-\d{2})\b")
-LONG_DATE = re.compile(
-    r"\b(\d{1,2}\s+(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{4})\b"
+# full or abbreviated month names ("31 March 2025", "31 Mar 2025", "Sept. 2025")
+MONTH = (
+    r"(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?"
+    r"|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.?"
 )
-MONTH_YEAR = re.compile(
-    r"\b((?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{4})\b"
-)
+LONG_DATE = re.compile(rf"\b(\d{{1,2}}\s+{MONTH}\s+\d{{4}})\b")
+MONTH_YEAR = re.compile(rf"\b({MONTH}\s+\d{{4}})\b")
 YEAR = re.compile(r"\b(19[89]\d|20[0-4]\d)\b")
 PLAIN = re.compile(r"(?<![\w.£%-])(\d+(?:\.\d+)?)(?![\w%×.])")
 SCALE = {"k": 1e3, "thousand": 1e3, "m": 1e6, "million": 1e6, "bn": 1e9, "billion": 1e9}
@@ -57,7 +58,8 @@ def _precision(number: str) -> float:
 
 
 def _parse_date(text: str) -> date | None:
-    for fmt in ("%Y-%m-%d", "%d %B %Y", "%B %Y"):
+    text = re.sub(r"\bSept\b", "Sep", text.replace(".", ""))
+    for fmt in ("%Y-%m-%d", "%d %B %Y", "%d %b %Y", "%B %Y", "%b %Y"):
         try:
             return datetime.strptime(text, fmt).date()
         except ValueError:
@@ -98,8 +100,15 @@ PATTERNS: tuple[tuple[re.Pattern[str], Callable[[re.Match[str]], Mention | None]
 )
 
 
+# LLMs write typographic spaces and dashes ("£4.0\u202fm", "\u22128%"); read them as ASCII
+TYPOGRAPHY = str.maketrans(
+    {"\u202f": " ", "\u00a0": " ", "\u2009": " ", "\u2007": " ", "\u2212": "-", "\u2011": "-"}
+)
+
+
 def extract(text: str) -> list[Mention]:
     """Every checkable number in ``text`` (each character is claimed by one pattern only)."""
+    text = text.translate(TYPOGRAPHY)
     mentions: list[Mention] = []
     taken: list[tuple[int, int]] = []
     for pattern, build in PATTERNS:
@@ -182,8 +191,8 @@ def _matches(mention: Mention, candidates: Iterable[float]) -> bool:
 def supported(mention: Mention, facts: Facts) -> bool:
     if mention.kind == "money":  # magnitudes only: the sign lives in the wording
         return _matches(replace(mention, value=abs(mention.value)), facts.money)
-    if mention.kind == "percent":
-        return _matches(mention, facts.percent)
+    if mention.kind == "percent":  # "down 8%" cites "changed -8%": compare magnitudes
+        return _matches(replace(mention, value=abs(mention.value)), (abs(v) for v in facts.percent))
     if mention.kind == "multiple":
         return _matches(mention, facts.multiple)
     if mention.kind == "date":

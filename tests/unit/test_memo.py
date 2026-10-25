@@ -69,6 +69,27 @@ def test_faithful_memo_passes_and_slips_are_caught() -> None:
     assert len(bad.flagged_sentences) == 3
 
 
+def test_real_world_wording_is_recognised() -> None:
+    """Seen in live memos: abbreviated months, typographic spaces and minus signs, and a
+    fall written as "down 8%" when the fact sheet says "changed -8%"."""
+    sheet = SHEET | {
+        "mitigants": ["Company is 12.4 years old", "Cash changed -8% on the prior year"]
+    }
+    good = verify(
+        [
+            "The balance sheet at 31 Dec 2023 shows net liabilities of \u00a31.2\u202fm.",
+            "Cash fell 8% (\u22128% year on year) to \u00a345k at the Dec 2023 year end.",
+        ],
+        sheet,
+    )
+    assert good.ok, good.unverified
+    assert [(m.kind, m.text) for m in extract("on 31 Mar 2025, in Sept 2025")] == [
+        ("date", "31 Mar 2025"),
+        ("date", "Sept 2025"),
+    ]
+    assert verify(["Accounts to 30 Sep 2021."], sheet).unverified == ["30 Sep 2021"]
+
+
 def test_facts_are_typed() -> None:
     facts = collect_facts(SHEET)
     assert 8.34 in facts.percent and 0.75 in facts.multiple

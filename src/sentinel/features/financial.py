@@ -100,15 +100,26 @@ def _div(a: pl.Expr, b: pl.Expr) -> pl.Expr:
     return pl.when(b.abs() > 0).then(a / b).otherwise(None)
 
 
+def _total_assets(suffix: str) -> pl.Expr:
+    """Fixed + current assets when either is tagged; otherwise the balance-sheet identity
+    (total assets less current liabilities) + current liabilities, which micro-entity
+    accounts usually tag; otherwise unknown. Never 0 for "nothing tagged": that read as an
+    empty balance sheet for 11% of filings and made net worth look negative."""
+    fixed, current = pl.col(f"fixed_assets{suffix}"), pl.col(f"current_assets{suffix}")
+    parts = (
+        pl.when(fixed.is_null() & current.is_null())
+        .then(None)
+        .otherwise(fixed.fill_null(0.0) + current.fill_null(0.0))
+    )
+    identity = pl.col(f"total_assets_less_cl{suffix}") + pl.col(f"creditors_within_1y{suffix}")
+    return pl.coalesce(parts, identity)
+
+
 def financial_features(parsed: pl.LazyFrame) -> pl.LazyFrame:
     """Ratios in the spirit of Taffler (UK) and Altman Z'' (private firms), plus trends."""
     c = pl.col
-    total_assets = pl.coalesce(c("fixed_assets"), pl.lit(0.0)) + pl.coalesce(
-        c("current_assets"), pl.lit(0.0)
-    )
-    total_assets_prior = pl.coalesce(c("fixed_assets_prior"), pl.lit(0.0)) + pl.coalesce(
-        c("current_assets_prior"), pl.lit(0.0)
-    )
+    total_assets = _total_assets("")
+    total_assets_prior = _total_assets("_prior")
     net_worth = pl.coalesce(c("net_assets"), c("equity"))
     net_worth_prior = pl.coalesce(c("net_assets_prior"), c("equity_prior"))
     return parsed.with_columns(
