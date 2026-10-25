@@ -12,7 +12,16 @@ from collections.abc import Callable
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import DateTime, Float, ForeignKey, Integer, String, create_engine, select
+from sqlalchemy import (
+    DateTime,
+    Float,
+    ForeignKey,
+    Integer,
+    String,
+    create_engine,
+    event,
+    select,
+)
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column
 
@@ -70,6 +79,12 @@ class Score(Base):
 
 def make_engine(url: str) -> Engine:
     engine = create_engine(url, pool_pre_ping=True)
+    if engine.dialect.name == "sqlite":  # enforce foreign keys like Postgres does
+
+        @event.listens_for(engine, "connect")
+        def _foreign_keys(connection: Any, _record: Any) -> None:
+            connection.execute("PRAGMA foreign_keys = ON")
+
     Base.metadata.create_all(engine)
     return engine
 
@@ -82,6 +97,7 @@ def create_portfolio(
     portfolio_id = uuid.uuid4().hex
     with Session(engine) as session, session.begin():
         session.add(Portfolio(id=portfolio_id, name=name))
+        session.flush()  # no relationship() links the tables, so order the inserts by hand
         session.add_all(
             Member(portfolio_id=portfolio_id, company_number=n, exposure=exposures.get(n))
             for n in unique
