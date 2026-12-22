@@ -70,6 +70,7 @@ docker compose up -d --build       # console http://localhost:3000 · API :8000
 
 ## Learn more
 
+- [Learn](learn/README.md): the whole project as a beginner-friendly story, from setup to deployment
 - [Walkthrough](walkthrough/README.md): the build story in plain English
 - [Model card](docs/model-card.md) · [Validation report](docs/validation-report.md) ·
   [Monitoring plan](docs/monitoring-plan.md) · [Runbook](docs/runbook.md) · [ADRs](docs/adr/)
